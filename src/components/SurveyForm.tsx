@@ -9,6 +9,7 @@ import {
   Send,
   ThumbsUp,
   Users,
+  X,
 } from 'lucide-react';
 import { collection, doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -69,6 +70,7 @@ export function SurveyForm() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<SubmittedReceipt | null>(null);
+  const [showSuccessToast, setShowSuccessToast] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -79,6 +81,14 @@ export function SurveyForm() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!showSuccessToast) return;
+    const timer = window.setTimeout(() => {
+      setShowSuccessToast(false);
+    }, 7500);
+    return () => window.clearTimeout(timer);
+  }, [showSuccessToast]);
 
   const answeredStatementsCount = useMemo(
     () => ALL_STATEMENTS.filter((s) => typeof scores[s.key] === 'number').length,
@@ -128,6 +138,7 @@ export function SurveyForm() {
     setAttemptedSubmit(false);
     setSubmitError(null);
     setReceipt(null);
+    setShowSuccessToast(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -199,6 +210,7 @@ export function SurveyForm() {
           timeStyle: 'short',
         }).format(new Date()),
       });
+      setShowSuccessToast(true);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -216,7 +228,28 @@ export function SurveyForm() {
   if (receipt) {
     return (
       <section className="max-w-xl mx-auto px-4 sm:px-6 py-12">
-        <div className="bg-white border border-emerald-950/10 rounded-2xl shadow-xs p-7 sm:p-9 text-center">
+        {showSuccessToast && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-md bg-[#0B5D34] text-white border border-white/15 rounded-xl shadow-lg px-4 py-3.5 flex items-start gap-3"
+          >
+            <CheckCircle2 className="w-5 h-5 text-[#FDE047] shrink-0 mt-0.5" aria-hidden="true" />
+            <p className="text-xs sm:text-sm leading-relaxed flex-1">
+              Terima kasih atas partisipasi Bapak/Ibu. Masukan yang diberikan sangat berarti bagi kami untuk terus meningkatkan kualitas pelayanan pendidikan di UPT SD Negeri 029 Bentenna. 🙏
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowSuccessToast(false)}
+              aria-label="Tutup notifikasi"
+              className="p-1 text-white/80 hover:text-white rounded-md cursor-pointer shrink-0"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
+        )}
+
+        <div className="bg-[#F6FAF7] border border-[#0B5D34]/15 rounded-2xl shadow-xs p-7 sm:p-9 text-center">
           <div className="w-12 h-12 mx-auto rounded-full bg-[#E8F5EE] text-[#0B5D34] flex items-center justify-center">
             <CheckCircle2 className="w-6 h-6" aria-hidden="true" />
           </div>
@@ -224,10 +257,10 @@ export function SurveyForm() {
             {SCHOOL_INFO.shortName}
           </p>
           <h1 className="mt-1.5 font-serif text-2xl sm:text-3xl font-semibold text-[#1C1917] [text-wrap:balance]">
-            Terima Kasih Atas Partisipasi Bapak/Ibu
+            Jawaban Survei Berhasil Dikirim
           </h1>
-          <p className="mt-2.5 text-sm text-stone-600 leading-relaxed">
-            Jawaban Survei Kepuasan Orang Tua/Wali Murid Tahun 2026 telah tersimpan sebagai bahan evaluasi mutu layanan sekolah.
+          <p className="mt-2.5 text-sm text-stone-700 leading-relaxed">
+            Terima kasih atas partisipasi Bapak/Ibu. Masukan yang diberikan sangat berarti bagi kami untuk terus meningkatkan kualitas pelayanan pendidikan di UPT SD Negeri 029 Bentenna. 🙏
           </p>
 
           <dl className="mt-6 pt-5 border-t border-stone-200 grid grid-cols-2 gap-y-3 gap-x-4 text-left text-sm">
