@@ -1,4 +1,4 @@
-import { CheckCircle2, AlertCircle, RotateCcw } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ChevronDown, ChevronUp, RotateCcw } from 'lucide-react';
 import { collection, doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import React, { useMemo, useState } from 'react';
 import {
@@ -46,6 +46,7 @@ export function SurveyForm() {
   const [overallSatisfaction, setOverallSatisfaction] = useState<OverallSatisfactionType | ''>('');
   const [wouldRecommend, setWouldRecommend] = useState<RecommendType | ''>('');
 
+  const [showFullIntro, setShowFullIntro] = useState(false);
   const [attemptedSubmit, setAttemptedSubmit] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -56,7 +57,7 @@ export function SurveyForm() {
     [scores]
   );
 
-  const requiredTotal = 29; // 2 identitas wajib + 25 pernyataan + 2 penilaian umum
+  const requiredTotal = 29;
   const requiredCompleted =
     (studentClass ? 1 : 0) +
     (relationship ? 1 : 0) +
@@ -114,7 +115,7 @@ export function SurveyForm() {
         target.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
       setSubmitError(
-        `Masih ada ${requiredTotal - requiredCompleted} butir wajib yang belum dipilih. Mohon lengkapi bagian yang ditandai sebelum mengirim.`
+        `Masih ada ${requiredTotal - requiredCompleted} butir wajib yang belum dipilih.`
       );
       return;
     }
@@ -186,22 +187,22 @@ export function SurveyForm() {
 
   if (receipt) {
     return (
-      <section className="max-w-2xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
-        <div className="bg-white border border-stone-200 rounded-xl p-8 sm:p-10 text-center">
-          <div className="w-12 h-12 mx-auto rounded-full bg-[#14532D]/10 text-[#14532D] flex items-center justify-center">
+      <section className="max-w-xl mx-auto px-4 sm:px-6 py-12">
+        <div className="bg-white border border-stone-200 rounded-xl p-7 sm:p-9 text-center">
+          <div className="w-11 h-11 mx-auto rounded-full bg-[#14532D]/10 text-[#14532D] flex items-center justify-center">
             <CheckCircle2 className="w-6 h-6" aria-hidden="true" />
           </div>
-          <p className="mt-5 text-xs tracking-widest uppercase text-stone-500">
-            {SCHOOL_INFO.name}
+          <p className="mt-4 text-xs tracking-widest uppercase text-stone-500">
+            {SCHOOL_INFO.shortName}
           </p>
-          <h1 className="mt-2 font-serif text-3xl font-semibold text-[#1C1917] [text-wrap:balance]">
+          <h1 className="mt-1.5 font-serif text-2xl sm:text-3xl font-semibold text-[#1C1917] [text-wrap:balance]">
             Terima Kasih Atas Partisipasi Bapak/Ibu
           </h1>
-          <p className="mt-3 text-base text-stone-600 leading-relaxed max-w-lg mx-auto">
-            Jawaban Survei Kepuasan Orang Tua/Wali Murid Tahun 2026 telah tersimpan dengan baik dan akan menjadi bahan evaluasi peningkatan mutu layanan sekolah.
+          <p className="mt-2.5 text-sm text-stone-600 leading-relaxed">
+            Jawaban Survei Kepuasan Orang Tua/Wali Murid Tahun 2026 telah tersimpan sebagai bahan evaluasi mutu layanan sekolah.
           </p>
 
-          <dl className="mt-8 pt-6 border-t border-stone-200 grid grid-cols-2 gap-y-4 gap-x-6 text-left text-sm">
+          <dl className="mt-6 pt-5 border-t border-stone-200 grid grid-cols-2 gap-y-3 gap-x-4 text-left text-sm">
             <div>
               <dt className="text-xs text-stone-500">Kode Referensi</dt>
               <dd className="mt-0.5 font-mono font-medium text-[#1C1917] tabular-nums">
@@ -222,11 +223,11 @@ export function SurveyForm() {
             </div>
           </dl>
 
-          <div className="mt-8 pt-6 border-t border-stone-200 flex justify-center">
+          <div className="mt-7 pt-5 border-t border-stone-200 flex justify-center">
             <button
               type="button"
               onClick={handleReset}
-              className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium bg-[#14532D] text-white rounded-lg hover:bg-[#166534] transition-colors cursor-pointer min-h-[44px]"
+              className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium bg-[#14532D] text-white rounded-lg hover:bg-[#166534] transition-colors cursor-pointer min-h-[42px]"
             >
               <RotateCcw className="w-4 h-4" aria-hidden="true" />
               <span>Isi Survei untuk Anak Lainnya</span>
@@ -238,92 +239,77 @@ export function SurveyForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
-      {/* Official School Letterhead / Kop Surat */}
-      <header className="bg-white border border-stone-200 rounded-xl p-6 sm:p-10">
-        <div className="text-center pb-6 border-b-2 border-[#14532D]">
-          <p className="text-xs sm:text-sm font-semibold tracking-wider uppercase text-stone-700">
-            {SCHOOL_INFO.government}
-          </p>
-          <p className="mt-1 font-serif text-2xl sm:text-3xl font-bold tracking-tight text-[#14532D]">
-            {SCHOOL_INFO.name}
-          </p>
-          <p className="mt-1 text-xs sm:text-sm text-stone-600">
-            {SCHOOL_INFO.address}
+    <form onSubmit={handleSubmit} noValidate className="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-5">
+      {/* Compact Kop & Intro */}
+      <header className="bg-white border border-stone-200 rounded-xl p-5 sm:p-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-stone-200">
+          <div>
+            <p className="text-xs font-semibold tracking-wider uppercase text-[#14532D]">
+              {SCHOOL_INFO.name}
+            </p>
+            <p className="text-xs text-stone-500">
+              {SCHOOL_INFO.address}
+            </p>
+          </div>
+          <p className="font-mono text-xs text-stone-500 tabular-nums shrink-0">
+            {requiredCompleted}/{requiredTotal} terisi ({progressPct}%)
           </p>
         </div>
 
-        <div className="pt-6 text-center">
-          <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[#1C1917] leading-snug [text-wrap:balance] mx-auto max-w-2xl">
-            Instrumen Survei Kepuasan Orang Tua/Wali Murid Terhadap Layanan Sekolah Tahun 2026
+        <div className="mt-4">
+          <h1 className="font-serif text-xl sm:text-2xl font-semibold text-[#1C1917] leading-snug [text-wrap:balance]">
+            Survei Kepuasan Orang Tua/Wali Murid Tahun 2026
           </h1>
-          <div className="mt-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-stone-500">
-            <span>25 Pernyataan Skala 1–5</span>
-            <span aria-hidden="true">·</span>
-            <span>4 Pertanyaan Terbuka</span>
-            <span aria-hidden="true">·</span>
-            <span>Identitas Opsional</span>
-            <span aria-hidden="true">·</span>
-            <span>{SCHOOL_INFO.dateLabel}</span>
-          </div>
-        </div>
+          <p className="mt-1.5 text-sm text-stone-600 leading-relaxed max-w-2xl">
+            Mohon isi penilaian secara jujur dan objektif untuk perbaikan mutu layanan sekolah. Identitas nama tidak wajib dicantumkan.
+          </p>
 
-        {/* Section A. Pengantar Survei */}
-        <div className="mt-8 pt-8 border-t border-stone-200">
-          <h2 className="font-serif text-lg sm:text-xl font-semibold text-[#14532D]">
-            A. Pengantar Survei
-          </h2>
-          <div className="mt-4 space-y-3 text-sm sm:text-base text-stone-700 leading-relaxed max-w-2xl">
-            {INTRO_PARAGRAPHS.map((paragraph, index) => (
-              <p key={index}>{paragraph}</p>
-            ))}
-          </div>
-          <div className="mt-6 text-sm text-stone-700">
-            <p className="font-medium text-[#1C1917]">{SCHOOL_INFO.dateLabel}</p>
-            <p className="text-stone-600">{SCHOOL_INFO.principalTitle}</p>
-          </div>
+          <button
+            type="button"
+            onClick={() => setShowFullIntro((v) => !v)}
+            className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-[#14532D] hover:underline cursor-pointer"
+          >
+            <span>{showFullIntro ? 'Sembunyikan pengantar resmi' : 'Baca pengantar resmi'}</span>
+            {showFullIntro ? (
+              <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+            ) : (
+              <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+            )}
+          </button>
+
+          {showFullIntro && (
+            <div className="mt-3 pt-3 border-t border-stone-100 space-y-2 text-xs sm:text-sm text-stone-600 leading-relaxed max-w-2xl">
+              {INTRO_PARAGRAPHS.map((p, idx) => (
+                <p key={idx}>{p}</p>
+              ))}
+              <p className="pt-1 font-medium text-stone-700">
+                {SCHOOL_INFO.dateLabel} — {SCHOOL_INFO.principalTitle}
+              </p>
+            </div>
+          )}
         </div>
       </header>
 
-      {/* Progress Indicator */}
-      <div className="mt-6 bg-white border border-stone-200 rounded-xl px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center justify-between sm:justify-start gap-3 text-sm">
-          <span className="font-medium text-[#1C1917]">Kelengkapan Pengisian</span>
-          <span className="font-mono text-xs text-stone-600 tabular-nums">
-            {requiredCompleted} / {requiredTotal} butir wajib ({progressPct}%)
-          </span>
-        </div>
-        <div className="w-full sm:w-56 h-2 bg-stone-200 rounded-full overflow-hidden">
-          <div
-            className="h-full bg-[#14532D] transition-transform duration-200 origin-left"
-            style={{ transform: `scaleX(${progressPct / 100})` }}
-          />
-        </div>
-      </div>
-
-      {/* Section B. Identitas Responden */}
+      {/* B. Identitas Responden (Compact) */}
       <section
         aria-labelledby="heading-identitas"
-        className="mt-6 bg-white border border-stone-200 rounded-xl p-6 sm:p-8"
+        className="bg-white border border-stone-200 rounded-xl p-5 sm:p-6 space-y-4"
       >
         <h2
           id="heading-identitas"
-          className="font-serif text-lg sm:text-xl font-semibold text-[#14532D]"
+          className="font-serif text-base sm:text-lg font-semibold text-[#14532D]"
         >
-          B. Identitas Responden
+          Identitas Responden
         </h2>
-        <p className="mt-1 text-sm text-stone-600">
-          Nama orang tua/wali tidak wajib diisi. Kelas anak dan hubungan dengan peserta didik wajib dipilih untuk keperluan rekapitulasi sekolah.
-        </p>
 
-        <div className="mt-6 space-y-6">
-          {/* 1. Nama */}
-          <div>
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+          {/* Nama (opsional) */}
+          <div className="md:col-span-5">
             <label
               htmlFor="respondent-name"
-              className="block text-sm font-medium text-[#1C1917]"
+              className="block text-xs sm:text-sm font-medium text-[#1C1917]"
             >
-              1. Nama orang tua/wali <span className="text-stone-500 font-normal">(boleh dikosongkan)</span>
+              Nama orang tua/wali <span className="text-stone-400 font-normal">(opsional)</span>
             </label>
             <input
               id="respondent-name"
@@ -331,67 +317,20 @@ export function SurveyForm() {
               value={respondentName}
               onChange={(e) => setRespondentName(e.target.value.slice(0, 120))}
               maxLength={120}
-              placeholder="Contoh: Ibu Rahmawati (opsional)"
-              className="mt-2 w-full max-w-md px-3.5 py-2.5 bg-[#FBF9F5] border border-stone-300 rounded-lg text-sm text-[#1C1917] placeholder:text-stone-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14532D] min-h-[44px]"
+              placeholder="Boleh dikosongkan"
+              className="mt-1.5 w-full px-3 py-2 bg-[#FBF9F5] border border-stone-300 rounded-lg text-sm text-[#1C1917] placeholder:text-stone-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14532D] min-h-[40px]"
             />
           </div>
 
-          {/* 2. Kelas anak */}
-          <div id="field-student-class">
-            <p className="text-sm font-medium text-[#1C1917]">
-              2. Kelas anak <span className="text-red-700" aria-hidden="true">*</span>
+          {/* Hubungan */}
+          <div id="field-relationship" className="md:col-span-7">
+            <p className="text-xs sm:text-sm font-medium text-[#1C1917]">
+              Hubungan dengan siswa <span className="text-red-700" aria-hidden="true">*</span>
             </p>
-            {attemptedSubmit && !studentClass && (
-              <p className="mt-1 text-xs font-medium text-red-700">
-                Mohon pilih kelas anak terlebih dahulu.
-              </p>
-            )}
-            <div
-              role="radiogroup"
-              aria-label="Kelas anak"
-              className="mt-2.5 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5"
-            >
-              {STUDENT_CLASSES.map((cls) => {
-                const active = studentClass === cls;
-                return (
-                  <button
-                    key={cls}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    onClick={() => {
-                      setStudentClass(cls);
-                      if (submitError) setSubmitError(null);
-                    }}
-                    className={`px-3 py-2.5 text-sm font-medium rounded-lg border transition-colors cursor-pointer min-h-[44px] whitespace-nowrap ${
-                      active
-                        ? 'bg-[#14532D] text-white border-[#14532D]'
-                        : attemptedSubmit && !studentClass
-                          ? 'bg-red-50/40 text-[#1C1917] border-red-300 hover:border-[#14532D]'
-                          : 'bg-[#FBF9F5] text-[#1C1917] border-stone-300 hover:border-[#14532D]'
-                    }`}
-                  >
-                    {cls}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* 3. Hubungan */}
-          <div id="field-relationship">
-            <p className="text-sm font-medium text-[#1C1917]">
-              3. Hubungan dengan peserta didik <span className="text-red-700" aria-hidden="true">*</span>
-            </p>
-            {attemptedSubmit && !relationship && (
-              <p className="mt-1 text-xs font-medium text-red-700">
-                Mohon pilih hubungan dengan peserta didik.
-              </p>
-            )}
             <div
               role="radiogroup"
               aria-label="Hubungan dengan peserta didik"
-              className="mt-2.5 grid grid-cols-1 sm:grid-cols-3 gap-2.5 max-w-lg"
+              className="mt-1.5 flex flex-wrap gap-1.5"
             >
               {RELATIONSHIPS.map((rel) => {
                 const active = relationship === rel;
@@ -405,7 +344,7 @@ export function SurveyForm() {
                       setRelationship(rel);
                       if (submitError) setSubmitError(null);
                     }}
-                    className={`px-4 py-2.5 text-sm font-medium rounded-lg border transition-colors cursor-pointer min-h-[44px] whitespace-nowrap ${
+                    className={`px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg border transition-colors cursor-pointer min-h-[40px] whitespace-nowrap shrink-0 ${
                       active
                         ? 'bg-[#14532D] text-white border-[#14532D]'
                         : attemptedSubmit && !relationship
@@ -418,53 +357,64 @@ export function SurveyForm() {
                 );
               })}
             </div>
+            {attemptedSubmit && !relationship && (
+              <p className="mt-1 text-xs text-red-700">Wajib dipilih.</p>
+            )}
           </div>
         </div>
-      </section>
 
-      {/* Section C. Petunjuk Pengisian */}
-      <section
-        aria-labelledby="heading-petunjuk"
-        className="mt-6 bg-white border border-stone-200 rounded-xl p-6 sm:p-8"
-      >
-        <h2
-          id="heading-petunjuk"
-          className="font-serif text-lg sm:text-xl font-semibold text-[#14532D]"
-        >
-          C. Petunjuk Pengisian
-        </h2>
-        <p className="mt-1 text-sm text-stone-600">
-          Pilih satu skor penilaian (5 sampai 1) yang paling sesuai dengan pengalaman Bapak/Ibu pada setiap pernyataan berikut.
-        </p>
-
-        <div className="mt-4 grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-          {SCORE_SCALE.map((item) => (
-            <div
-              key={item.value}
-              className="px-3.5 py-2.5 bg-[#FBF9F5] border border-stone-200 rounded-lg flex items-center sm:flex-col sm:items-start gap-2 sm:gap-0.5"
-            >
-              <span className="font-mono text-base font-semibold text-[#14532D] tabular-nums">
-                Skor {item.value}
-              </span>
-              <span className="text-xs sm:text-sm text-stone-700 font-medium">
-                {item.label}
-              </span>
-            </div>
-          ))}
+        {/* Kelas anak */}
+        <div id="field-student-class">
+          <p className="text-xs sm:text-sm font-medium text-[#1C1917]">
+            Kelas anak <span className="text-red-700" aria-hidden="true">*</span>
+          </p>
+          <div
+            role="radiogroup"
+            aria-label="Kelas anak"
+            className="mt-1.5 flex flex-wrap gap-1.5"
+          >
+            {STUDENT_CLASSES.map((cls) => {
+              const active = studentClass === cls;
+              return (
+                <button
+                  key={cls}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => {
+                    setStudentClass(cls);
+                    if (submitError) setSubmitError(null);
+                  }}
+                  className={`px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg border transition-colors cursor-pointer min-h-[40px] whitespace-nowrap shrink-0 ${
+                    active
+                      ? 'bg-[#14532D] text-white border-[#14532D]'
+                      : attemptedSubmit && !studentClass
+                        ? 'bg-red-50/40 text-[#1C1917] border-red-300 hover:border-[#14532D]'
+                        : 'bg-[#FBF9F5] text-[#1C1917] border-stone-300 hover:border-[#14532D]'
+                  }`}
+                >
+                  {cls}
+                </button>
+              );
+            })}
+          </div>
+          {attemptedSubmit && !studentClass && (
+            <p className="mt-1 text-xs text-red-700">Wajib dipilih.</p>
+          )}
         </div>
       </section>
 
-      {/* Section D. Pernyataan Survei (5 Sections, 25 Statements) */}
-      <section aria-labelledby="heading-pernyataan" className="mt-6 space-y-6">
-        <div className="px-1">
+      {/* D. Pernyataan Survei (Compact Inline Legend + Dense 2-Col Rows on Desktop) */}
+      <section aria-labelledby="heading-pernyataan" className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 px-1">
           <h2
             id="heading-pernyataan"
-            className="font-serif text-xl sm:text-2xl font-semibold text-[#14532D]"
+            className="font-serif text-lg sm:text-xl font-semibold text-[#14532D]"
           >
-            D. Pernyataan Survei
+            Penilaian Layanan Sekolah (25 Pernyataan)
           </h2>
-          <p className="mt-1 text-sm text-stone-600">
-            Seluruh 25 pernyataan terbagi dalam 5 aspek layanan sekolah.
+          <p className="text-xs text-stone-600">
+            5 Sangat Puas · 4 Puas · 3 Cukup · 2 Kurang · 1 Tidak Puas
           </p>
         </div>
 
@@ -478,8 +428,8 @@ export function SurveyForm() {
               key={section.id}
               className="bg-white border border-stone-200 rounded-xl overflow-hidden"
             >
-              <div className="px-6 py-4 bg-[#14532D] text-white flex items-center justify-between gap-4">
-                <h3 className="font-serif text-base sm:text-lg font-semibold">
+              <div className="px-5 py-3 bg-[#14532D] text-white flex items-center justify-between gap-4">
+                <h3 className="font-serif text-sm sm:text-base font-semibold">
                   {section.title}
                 </h3>
                 <span className="font-mono text-xs text-white/90 tabular-nums whitespace-nowrap shrink-0">
@@ -487,69 +437,72 @@ export function SurveyForm() {
                 </span>
               </div>
 
-              <div className="divide-y divide-stone-200">
+              <div className="divide-y divide-stone-200/80">
                 {section.statements.map((stmt) => {
                   const selectedScore = scores[stmt.key];
+                  const selectedLabel = SCORE_SCALE.find(
+                    (s) => s.value === selectedScore
+                  )?.shortLabel;
                   const isMissing = attemptedSubmit && typeof selectedScore !== 'number';
 
                   return (
                     <div
                       key={stmt.key}
                       id={`statement-${stmt.key}`}
-                      className={`p-5 sm:p-6 transition-colors ${
-                        isMissing ? 'bg-red-50/40' : 'bg-white'
+                      className={`px-4 py-3 sm:px-5 sm:py-3.5 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-2.5 md:gap-6 ${
+                        isMissing ? 'bg-red-50/50' : 'bg-white'
                       }`}
                     >
-                      <div className="flex items-start gap-3">
-                        <span className="font-mono text-sm font-semibold text-[#14532D] tabular-nums pt-0.5 shrink-0 w-7">
-                          {String(stmt.number).padStart(2, '0')}.
+                      <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                        <span className="font-mono text-xs sm:text-sm font-semibold text-[#14532D] tabular-nums pt-0.5 shrink-0 w-6">
+                          {stmt.number}.
                         </span>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm sm:text-base text-[#1C1917] font-medium leading-relaxed">
+                        <div className="min-w-0">
+                          <p className="text-sm text-[#1C1917] leading-snug">
                             {stmt.text}
                           </p>
                           {isMissing && (
-                            <p className="mt-1 text-xs font-medium text-red-700">
-                              Mohon pilih salah satu skor (5–1) untuk pernyataan nomor {stmt.number}.
+                            <p className="mt-0.5 text-xs text-red-700">
+                              Pilih skor 1–5.
                             </p>
                           )}
+                        </div>
+                      </div>
 
-                          <div
-                            role="radiogroup"
-                            aria-label={`Pernyataan ${stmt.number}: ${stmt.text}`}
-                            className="mt-4 grid grid-cols-5 gap-2"
-                          >
-                            {SCORE_SCALE.map((scale) => {
-                              const isSelected = selectedScore === scale.value;
-                              return (
-                                <button
-                                  key={scale.value}
-                                  type="button"
-                                  role="radio"
-                                  aria-checked={isSelected}
-                                  onClick={() => handleScoreSelect(stmt.key, scale.value)}
-                                  className={`px-2 py-2.5 rounded-lg border text-center transition-colors cursor-pointer min-h-[48px] flex flex-col items-center justify-center gap-0.5 ${
-                                    isSelected
-                                      ? 'bg-[#14532D] text-white border-[#14532D]'
-                                      : isMissing
-                                        ? 'bg-white text-[#1C1917] border-red-300 hover:border-[#14532D]'
-                                        : 'bg-[#FBF9F5] text-[#1C1917] border-stone-200 hover:border-[#14532D]'
-                                  }`}
-                                >
-                                  <span className="font-mono text-sm sm:text-base font-semibold tabular-nums leading-none">
-                                    {scale.value}
-                                  </span>
-                                  <span
-                                    className={`text-[10px] sm:text-xs leading-tight ${
-                                      isSelected ? 'text-white/90' : 'text-stone-600'
-                                    }`}
-                                  >
-                                    {scale.shortLabel}
-                                  </span>
-                                </button>
-                              );
-                            })}
-                          </div>
+                      <div className="flex items-center justify-between md:justify-end gap-2.5 shrink-0 pl-8 md:pl-0">
+                        {selectedLabel && (
+                          <span className="md:hidden text-xs font-medium text-[#14532D]">
+                            {selectedLabel}
+                          </span>
+                        )}
+                        <div
+                          role="radiogroup"
+                          aria-label={`Pernyataan ${stmt.number}: ${stmt.text}`}
+                          className="inline-flex items-center gap-1"
+                        >
+                          {SCORE_SCALE.map((scale) => {
+                            const isSelected = selectedScore === scale.value;
+                            return (
+                              <button
+                                key={scale.value}
+                                type="button"
+                                role="radio"
+                                aria-checked={isSelected}
+                                title={`${scale.value} - ${scale.label}`}
+                                aria-label={`${scale.value} (${scale.label})`}
+                                onClick={() => handleScoreSelect(stmt.key, scale.value)}
+                                className={`w-10 h-10 rounded-lg border font-mono text-sm font-semibold tabular-nums transition-colors cursor-pointer flex items-center justify-center shrink-0 ${
+                                  isSelected
+                                    ? 'bg-[#14532D] text-white border-[#14532D]'
+                                    : isMissing
+                                      ? 'bg-white text-[#1C1917] border-red-300 hover:border-[#14532D]'
+                                      : 'bg-[#FBF9F5] text-[#1C1917] border-stone-200 hover:border-[#14532D]'
+                                }`}
+                              >
+                                {scale.value}
+                              </button>
+                            );
+                          })}
                         </div>
                       </div>
                     </div>
@@ -561,175 +514,162 @@ export function SurveyForm() {
         })}
       </section>
 
-      {/* Section E. Pertanyaan Terbuka */}
+      {/* E. Pertanyaan Terbuka (Compact) */}
       <section
         aria-labelledby="heading-terbuka"
-        className="mt-6 bg-white border border-stone-200 rounded-xl p-6 sm:p-8"
+        className="bg-white border border-stone-200 rounded-xl p-5 sm:p-6 space-y-4"
       >
-        <h2
-          id="heading-terbuka"
-          className="font-serif text-lg sm:text-xl font-semibold text-[#14532D]"
-        >
-          E. Pertanyaan Terbuka
-        </h2>
-        <p className="mt-1 text-sm text-stone-600">
-          Masukan dan saran Bapak/Ibu sangat berarti bagi kemajuan layanan UPT SD Negeri 029 Bentenna.
-        </p>
+        <div>
+          <h2
+            id="heading-terbuka"
+            className="font-serif text-base sm:text-lg font-semibold text-[#14532D]"
+          >
+            Masukan & Saran (Opsional)
+          </h2>
+        </div>
 
-        <div className="mt-6 space-y-6">
+        <div className="space-y-4">
           {OPEN_QUESTIONS.map((q) => (
             <div key={q.key}>
               <label
                 htmlFor={`open-${q.key}`}
-                className="block text-sm sm:text-base font-medium text-[#1C1917] leading-relaxed"
+                className="block text-xs sm:text-sm font-medium text-[#1C1917] leading-snug"
               >
                 {q.number}. {q.label}
               </label>
               <textarea
                 id={`open-${q.key}`}
-                rows={3}
+                rows={2}
                 value={openQuestions[q.key]}
                 onChange={(e) => handleOpenChange(q.key, e.target.value)}
                 maxLength={2000}
                 placeholder={q.placeholder}
-                className="mt-2 w-full px-3.5 py-2.5 bg-[#FBF9F5] border border-stone-300 rounded-lg text-sm text-[#1C1917] placeholder:text-stone-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14532D] resize-y"
+                className="mt-1.5 w-full px-3 py-2 bg-[#FBF9F5] border border-stone-300 rounded-lg text-sm text-[#1C1917] placeholder:text-stone-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14532D] resize-y"
               />
-              <div className="mt-1 flex justify-end">
-                <span className="font-mono text-xs text-stone-400 tabular-nums">
-                  {openQuestions[q.key].length} / 2000
-                </span>
-              </div>
             </div>
           ))}
         </div>
       </section>
 
-      {/* Section F. Penilaian Umum */}
+      {/* F. Penilaian Umum (Compact Inline Buttons) */}
       <section
         aria-labelledby="heading-penilaian-umum"
-        className="mt-6 bg-white border border-stone-200 rounded-xl p-6 sm:p-8"
+        className="bg-white border border-stone-200 rounded-xl p-5 sm:p-6 space-y-5"
       >
         <h2
           id="heading-penilaian-umum"
-          className="font-serif text-lg sm:text-xl font-semibold text-[#14532D]"
+          className="font-serif text-base sm:text-lg font-semibold text-[#14532D]"
         >
-          F. Penilaian Umum
+          Penilaian Umum
         </h2>
 
-        <div className="mt-6 space-y-7">
-          {/* F.1 */}
-          <div id="field-overall-satisfaction">
-            <p className="text-sm sm:text-base font-medium text-[#1C1917] leading-relaxed">
-              1. Secara keseluruhan, bagaimana tingkat kepuasan Bapak/Ibu terhadap pelayanan UPT SD Negeri 029 Bentenna?{' '}
-              <span className="text-red-700" aria-hidden="true">*</span>
-            </p>
-            {attemptedSubmit && !overallSatisfaction && (
-              <p className="mt-1 text-xs font-medium text-red-700">
-                Mohon pilih tingkat kepuasan keseluruhan.
-              </p>
-            )}
-            <div
-              role="radiogroup"
-              aria-label="Tingkat kepuasan keseluruhan"
-              className="mt-3 grid grid-cols-2 sm:grid-cols-5 gap-2.5"
-            >
-              {OVERALL_SATISFACTION_OPTIONS.map((option) => {
-                const active = overallSatisfaction === option;
-                return (
-                  <button
-                    key={option}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    onClick={() => {
-                      setOverallSatisfaction(option);
-                      if (submitError) setSubmitError(null);
-                    }}
-                    className={`px-3 py-2.5 text-sm font-medium rounded-lg border transition-colors cursor-pointer min-h-[44px] whitespace-nowrap ${
-                      active
-                        ? 'bg-[#14532D] text-white border-[#14532D]'
-                        : attemptedSubmit && !overallSatisfaction
-                          ? 'bg-red-50/40 text-[#1C1917] border-red-300 hover:border-[#14532D]'
-                          : 'bg-[#FBF9F5] text-[#1C1917] border-stone-300 hover:border-[#14532D]'
-                    }`}
-                  >
-                    {option}
-                  </button>
-                );
-              })}
-            </div>
+        {/* F.1 */}
+        <div id="field-overall-satisfaction">
+          <p className="text-xs sm:text-sm font-medium text-[#1C1917]">
+            1. Tingkat kepuasan keseluruhan terhadap layanan sekolah <span className="text-red-700" aria-hidden="true">*</span>
+          </p>
+          <div
+            role="radiogroup"
+            aria-label="Tingkat kepuasan keseluruhan"
+            className="mt-2 flex flex-wrap gap-1.5"
+          >
+            {OVERALL_SATISFACTION_OPTIONS.map((option) => {
+              const active = overallSatisfaction === option;
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => {
+                    setOverallSatisfaction(option);
+                    if (submitError) setSubmitError(null);
+                  }}
+                  className={`px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg border transition-colors cursor-pointer min-h-[40px] whitespace-nowrap shrink-0 ${
+                    active
+                      ? 'bg-[#14532D] text-white border-[#14532D]'
+                      : attemptedSubmit && !overallSatisfaction
+                        ? 'bg-red-50/40 text-[#1C1917] border-red-300 hover:border-[#14532D]'
+                        : 'bg-[#FBF9F5] text-[#1C1917] border-stone-300 hover:border-[#14532D]'
+                  }`}
+                >
+                  {option}
+                </button>
+              );
+            })}
           </div>
+          {attemptedSubmit && !overallSatisfaction && (
+            <p className="mt-1 text-xs text-red-700">Wajib dipilih.</p>
+          )}
+        </div>
 
-          {/* F.2 */}
-          <div id="field-would-recommend">
-            <p className="text-sm sm:text-base font-medium text-[#1C1917] leading-relaxed">
-              2. Apakah Bapak/Ibu bersedia merekomendasikan UPT SD Negeri 029 Bentenna kepada masyarakat sebagai tempat pendidikan anak?{' '}
-              <span className="text-red-700" aria-hidden="true">*</span>
-            </p>
-            {attemptedSubmit && !wouldRecommend && (
-              <p className="mt-1 text-xs font-medium text-red-700">
-                Mohon pilih salah satu jawaban.
-              </p>
-            )}
+        {/* F.2 */}
+        <div id="field-would-recommend">
+          <p className="text-xs sm:text-sm font-medium text-[#1C1917]">
+            2. Bersedia merekomendasikan {SCHOOL_INFO.shortName} kepada masyarakat?{' '}
+            <span className="text-red-700" aria-hidden="true">*</span>
+          </p>
+          <div
+            role="radiogroup"
+            aria-label="Kesediaan merekomendasikan sekolah"
+            className="mt-2 flex flex-wrap gap-1.5"
+          >
+            {RECOMMEND_OPTIONS.map((option) => {
+              const active = wouldRecommend === option;
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => {
+                    setWouldRecommend(option);
+                    if (submitError) setSubmitError(null);
+                  }}
+                  className={`px-4 py-2 text-xs sm:text-sm font-medium rounded-lg border transition-colors cursor-pointer min-h-[40px] whitespace-nowrap shrink-0 ${
+                    active
+                      ? 'bg-[#14532D] text-white border-[#14532D]'
+                      : attemptedSubmit && !wouldRecommend
+                        ? 'bg-red-50/40 text-[#1C1917] border-red-300 hover:border-[#14532D]'
+                        : 'bg-[#FBF9F5] text-[#1C1917] border-stone-300 hover:border-[#14532D]'
+                  }`}
+                >
+                  {option}
+                </button>
+              );
+            })}
+          </div>
+          {attemptedSubmit && !wouldRecommend && (
+            <p className="mt-1 text-xs text-red-700">Wajib dipilih.</p>
+          )}
+        </div>
+
+        {/* Submit */}
+        <div className="pt-4 border-t border-stone-200">
+          {submitError && (
             <div
-              role="radiogroup"
-              aria-label="Kesediaan merekomendasikan sekolah"
-              className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2.5 max-w-md"
+              role="alert"
+              className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2.5 text-xs sm:text-sm text-red-800"
             >
-              {RECOMMEND_OPTIONS.map((option) => {
-                const active = wouldRecommend === option;
-                return (
-                  <button
-                    key={option}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    onClick={() => {
-                      setWouldRecommend(option);
-                      if (submitError) setSubmitError(null);
-                    }}
-                    className={`px-4 py-2.5 text-sm font-medium rounded-lg border transition-colors cursor-pointer min-h-[44px] whitespace-nowrap ${
-                      active
-                        ? 'bg-[#14532D] text-white border-[#14532D]'
-                        : attemptedSubmit && !wouldRecommend
-                          ? 'bg-red-50/40 text-[#1C1917] border-red-300 hover:border-[#14532D]'
-                          : 'bg-[#FBF9F5] text-[#1C1917] border-stone-300 hover:border-[#14532D]'
-                    }`}
-                  >
-                    {option}
-                  </button>
-                );
-              })}
+              <AlertCircle className="w-4 h-4 shrink-0 text-red-700" aria-hidden="true" />
+              <span>{submitError}</span>
             </div>
+          )}
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <span className="text-xs text-stone-500 tabular-nums">
+              Terisi {requiredCompleted} dari {requiredTotal} butir wajib
+            </span>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="px-6 py-2.5 bg-[#14532D] text-white text-sm font-semibold rounded-lg hover:bg-[#166534] disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[44px]"
+            >
+              {submitting ? 'Mengirim...' : 'Kirim Jawaban Survei'}
+            </button>
           </div>
         </div>
       </section>
-
-      {/* Error Summary + Submit Action */}
-      <div className="mt-6 bg-white border border-stone-200 rounded-xl p-6 sm:p-8">
-        {submitError && (
-          <div
-            role="alert"
-            className="mb-5 p-4 bg-red-50 border border-red-200 rounded-lg flex items-start gap-3 text-sm text-red-800"
-          >
-            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5 text-red-700" aria-hidden="true" />
-            <span>{submitError}</span>
-          </div>
-        )}
-
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <p className="text-xs sm:text-sm text-stone-600">
-            Pastikan seluruh butir wajib bertanda bintang (<span className="text-red-700">*</span>) dan 25 pernyataan telah terisi.
-          </p>
-          <button
-            type="submit"
-            disabled={submitting}
-            className="px-6 py-3 bg-[#14532D] text-white text-sm sm:text-base font-semibold rounded-lg hover:bg-[#166534] disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[48px]"
-          >
-            {submitting ? 'Mengirim Jawaban...' : 'Kirim Jawaban Survei'}
-          </button>
-        </div>
-      </div>
     </form>
   );
 }
