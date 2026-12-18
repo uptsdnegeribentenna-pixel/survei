@@ -1,0 +1,95 @@
+/**
+ * Security Rules Verification Spec for UPT SD Negeri 029 Bentenna Survey 2026
+ * Verifies all "Dirty Dozen" adversarial payloads against firestore.rules.
+ */
+export const dirtyDozenPayloads = [
+  {
+    name: '1. Unauthenticated List Scrape on survey_responses',
+    operation: 'list',
+    path: '/survey_responses',
+    auth: null,
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '2. Unauthenticated Get on survey_responses',
+    operation: 'get',
+    path: '/survey_responses/resp_001',
+    auth: null,
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '3. Non-admin Authenticated List on survey_responses',
+    operation: 'list',
+    path: '/survey_responses',
+    auth: { uid: 'parent-1', token: { email: 'parent@example.com', email_verified: true } },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '4. Shadow Field Injection on survey_responses create',
+    operation: 'create',
+    path: '/survey_responses/resp_001',
+    auth: null,
+    data: { ghostField: true },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '5. Score Out-of-Range Poisoning (q1 = 99)',
+    operation: 'create',
+    path: '/survey_responses/resp_002',
+    auth: null,
+    data: { 'scores.q1': 99 },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '6. Total Score Tampering (totalScore != sum of q1..q25)',
+    operation: 'create',
+    path: '/survey_responses/resp_003',
+    auth: null,
+    data: { totalScore: 125, scoresSum: 25 },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '7. Client Timestamp Spoofing',
+    operation: 'create',
+    path: '/survey_responses/resp_004',
+    auth: null,
+    data: { createdAt: '2020-01-01T00:00:00Z' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '8. Oversized Open Question Payload (> 2000 chars)',
+    operation: 'create',
+    path: '/survey_responses/resp_005',
+    auth: null,
+    data: { 'openQuestions.strengthsLength': 5000 },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '9. Invalid Document ID Poisoning',
+    operation: 'create',
+    path: '/survey_responses/invalid$id!',
+    auth: null,
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '10. Unverified Email Admin Spoof',
+    operation: 'list',
+    path: '/survey_responses',
+    auth: { uid: 'spoof-1', token: { email: 'uptsdnegeribentenna@gmail.com', email_verified: false } },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '11. Self-Assigned Admin Privilege Escalation',
+    operation: 'create',
+    path: '/admins/attacker-uid',
+    auth: { uid: 'attacker-uid', token: { email: 'attacker@example.com', email_verified: true } },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '12. Unauthorized Follow-Up Plan Creation',
+    operation: 'create',
+    path: '/follow_up_plans/plan_001',
+    auth: { uid: 'parent-1', token: { email: 'parent@example.com', email_verified: true } },
+    expected: 'PERMISSION_DENIED',
+  },
+];

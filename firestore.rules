@@ -1,0 +1,207 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedEmail() && (
+        request.auth.token.email == 'uptsdnegeribentenna@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidScore(val) {
+      return val is int && val >= 1 && val <= 5;
+    }
+
+    function isValidScoresMap(scores) {
+      return scores is map &&
+        scores.keys().hasAll([
+          'q1', 'q2', 'q3', 'q4', 'q5',
+          'q6', 'q7', 'q8', 'q9', 'q10',
+          'q11', 'q12', 'q13', 'q14', 'q15',
+          'q16', 'q17', 'q18', 'q19', 'q20',
+          'q21', 'q22', 'q23', 'q24', 'q25'
+        ]) &&
+        scores.keys().hasOnly([
+          'q1', 'q2', 'q3', 'q4', 'q5',
+          'q6', 'q7', 'q8', 'q9', 'q10',
+          'q11', 'q12', 'q13', 'q14', 'q15',
+          'q16', 'q17', 'q18', 'q19', 'q20',
+          'q21', 'q22', 'q23', 'q24', 'q25'
+        ]) &&
+        isValidScore(scores.q1) && isValidScore(scores.q2) && isValidScore(scores.q3) &&
+        isValidScore(scores.q4) && isValidScore(scores.q5) && isValidScore(scores.q6) &&
+        isValidScore(scores.q7) && isValidScore(scores.q8) && isValidScore(scores.q9) &&
+        isValidScore(scores.q10) && isValidScore(scores.q11) && isValidScore(scores.q12) &&
+        isValidScore(scores.q13) && isValidScore(scores.q14) && isValidScore(scores.q15) &&
+        isValidScore(scores.q16) && isValidScore(scores.q17) && isValidScore(scores.q18) &&
+        isValidScore(scores.q19) && isValidScore(scores.q20) && isValidScore(scores.q21) &&
+        isValidScore(scores.q22) && isValidScore(scores.q23) && isValidScore(scores.q24) &&
+        isValidScore(scores.q25);
+    }
+
+    function scoresSum(scores) {
+      return scores.q1 + scores.q2 + scores.q3 + scores.q4 + scores.q5 +
+        scores.q6 + scores.q7 + scores.q8 + scores.q9 + scores.q10 +
+        scores.q11 + scores.q12 + scores.q13 + scores.q14 + scores.q15 +
+        scores.q16 + scores.q17 + scores.q18 + scores.q19 + scores.q20 +
+        scores.q21 + scores.q22 + scores.q23 + scores.q24 + scores.q25;
+    }
+
+    function isValidOpenQuestions(oq) {
+      return oq is map &&
+        oq.keys().hasAll(['strengths', 'improvements', 'expectations', 'suggestions']) &&
+        oq.keys().hasOnly(['strengths', 'improvements', 'expectations', 'suggestions']) &&
+        oq.strengths is string && oq.strengths.size() <= 2000 &&
+        oq.improvements is string && oq.improvements.size() <= 2000 &&
+        oq.expectations is string && oq.expectations.size() <= 2000 &&
+        oq.suggestions is string && oq.suggestions.size() <= 2000;
+    }
+
+    function isValidSurveyResponse(data) {
+      return data.keys().hasAll([
+          'respondentName',
+          'studentClass',
+          'relationship',
+          'scores',
+          'totalScore',
+          'maxScore',
+          'openQuestions',
+          'overallSatisfaction',
+          'wouldRecommend',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'respondentName',
+          'studentClass',
+          'relationship',
+          'scores',
+          'totalScore',
+          'maxScore',
+          'openQuestions',
+          'overallSatisfaction',
+          'wouldRecommend',
+          'createdAt'
+        ]) &&
+        data.respondentName is string &&
+        data.respondentName.size() <= 120 &&
+        data.studentClass in ['Kelas 1', 'Kelas 2', 'Kelas 3', 'Kelas 4', 'Kelas 5', 'Kelas 6'] &&
+        data.relationship in ['Ayah', 'Ibu', 'Wali murid'] &&
+        isValidScoresMap(data.scores) &&
+        data.totalScore is int &&
+        data.totalScore >= 25 &&
+        data.totalScore <= 125 &&
+        data.totalScore == scoresSum(data.scores) &&
+        data.maxScore is int &&
+        data.maxScore == 125 &&
+        isValidOpenQuestions(data.openQuestions) &&
+        data.overallSatisfaction in ['Sangat Puas', 'Puas', 'Cukup Puas', 'Kurang Puas', 'Tidak Puas'] &&
+        data.wouldRecommend in ['Ya', 'Ragu-ragu', 'Tidak'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidFollowUpPlan(data) {
+      return data.keys().hasAll([
+          'aspect',
+          'actionPlan',
+          'pic',
+          'timeline',
+          'status',
+          'orderIndex',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'aspect',
+          'actionPlan',
+          'pic',
+          'timeline',
+          'status',
+          'orderIndex',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.aspect is string && data.aspect.size() >= 2 && data.aspect.size() <= 200 &&
+        data.actionPlan is string && data.actionPlan.size() >= 2 && data.actionPlan.size() <= 500 &&
+        data.pic is string && data.pic.size() >= 2 && data.pic.size() <= 150 &&
+        data.timeline is string && data.timeline.size() >= 2 && data.timeline.size() <= 100 &&
+        data.status in ['Direncanakan', 'Berjalan', 'Selesai'] &&
+        data.orderIndex is int && data.orderIndex >= 1 && data.orderIndex <= 1000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'role', 'createdAt']) &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 150 &&
+        data.role == 'admin' &&
+        data.createdAt is timestamp;
+    }
+
+    match /survey_responses/{responseId} {
+      allow get: if isValidId(responseId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(responseId) &&
+        isValidSurveyResponse(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(responseId) && isAdmin();
+    }
+
+    match /follow_up_plans/{planId} {
+      allow get: if isValidId(planId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(planId) &&
+        isValidFollowUpPlan(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(planId) &&
+        isValidFollowUpPlan(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'aspect', 'actionPlan', 'pic', 'timeline', 'status', 'orderIndex', 'updatedAt'
+        ]) &&
+        (existing().status != 'Selesai' || isAdmin());
+      allow delete: if isValidId(planId) && isAdmin();
+    }
+
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && (request.auth.uid == adminId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(adminId) &&
+        isValidAdminUser(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(adminId) && isAdmin() && adminId != request.auth.uid;
+    }
+  }
+}

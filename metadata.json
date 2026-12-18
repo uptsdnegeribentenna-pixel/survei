@@ -1,0 +1,6 @@
+{
+  "name": "Survei Kepuasan Orang Tua — UPT SD Negeri 029 Bentenna 2026",
+  "description": "Instrumen Survei Kepuasan Orang Tua/Wali Murid terhadap Layanan Sekolah Tahun 2026 UPT SD Negeri 029 Bentenna, Desa Baebunta, Kecamatan Baebunta, Kabupaten Luwu Utara.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

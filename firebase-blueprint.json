@@ -1,0 +1,162 @@
+{
+  "entities": {
+    "SurveyResponse": {
+      "title": "SurveyResponse",
+      "description": "Respons Survei Kepuasan Orang Tua/Wali Murid UPT SD Negeri 029 Bentenna Tahun 2026.",
+      "type": "object",
+      "properties": {
+        "respondentName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Nama orang tua/wali (boleh dikosongkan)."
+        },
+        "studentClass": {
+          "type": "string",
+          "enum": ["Kelas 1", "Kelas 2", "Kelas 3", "Kelas 4", "Kelas 5", "Kelas 6"],
+          "description": "Kelas peserta didik."
+        },
+        "relationship": {
+          "type": "string",
+          "enum": ["Ayah", "Ibu", "Wali murid"],
+          "description": "Hubungan responden dengan peserta didik."
+        },
+        "scores": {
+          "type": "object",
+          "description": "Peta skor 1-5 untuk 25 pernyataan survei (q1..q25)."
+        },
+        "totalScore": {
+          "type": "integer",
+          "description": "Total skor yang diperoleh (rentang 25 sampai 125)."
+        },
+        "maxScore": {
+          "type": "integer",
+          "description": "Total skor maksimal (125)."
+        },
+        "openQuestions": {
+          "type": "object",
+          "description": "Jawaban 4 pertanyaan terbuka (strengths, improvements, expectations, suggestions)."
+        },
+        "overallSatisfaction": {
+          "type": "string",
+          "enum": ["Sangat Puas", "Puas", "Cukup Puas", "Kurang Puas", "Tidak Puas"],
+          "description": "Tingkat kepuasan keseluruhan."
+        },
+        "wouldRecommend": {
+          "type": "string",
+          "enum": ["Ya", "Ragu-ragu", "Tidak"],
+          "description": "Kesediaan merekomendasikan sekolah."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pengisian server timestamp."
+        }
+      },
+      "required": [
+        "respondentName",
+        "studentClass",
+        "relationship",
+        "scores",
+        "totalScore",
+        "maxScore",
+        "openQuestions",
+        "overallSatisfaction",
+        "wouldRecommend",
+        "createdAt"
+      ]
+    },
+    "FollowUpPlan": {
+      "title": "FollowUpPlan",
+      "description": "Item Rencana Tindak Lanjut hasil survei (Bagian H).",
+      "type": "object",
+      "properties": {
+        "aspect": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200,
+          "description": "Aspek yang perlu ditingkatkan."
+        },
+        "actionPlan": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 500,
+          "description": "Rencana tindak lanjut sekolah."
+        },
+        "pic": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 150,
+          "description": "Penanggung jawab pelaksanaan."
+        },
+        "timeline": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Waktu pelaksanaan dan evaluasi."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Direncanakan", "Berjalan", "Selesai"],
+          "description": "Status pelaksanaan tindak lanjut."
+        },
+        "orderIndex": {
+          "type": "integer",
+          "description": "Nomor urut rencana tindak lanjut."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "aspect",
+        "actionPlan",
+        "pic",
+        "timeline",
+        "status",
+        "orderIndex",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Daftar operator atau kepala sekolah yang berwenang mengakses hasil survei.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 150
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/survey_responses/{responseId}": {
+      "schema": { "$ref": "#/entities/SurveyResponse" },
+      "description": "Dokumen respons survei orang tua/wali murid (public create, admin-only read/delete)."
+    },
+    "/follow_up_plans/{planId}": {
+      "schema": { "$ref": "#/entities/FollowUpPlan" },
+      "description": "Daftar Rencana Tindak Lanjut Bagian H yang dikelola admin sekolah."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Dokumen admin tambahan selain email admin utama sekolah."
+    }
+  }
+}
