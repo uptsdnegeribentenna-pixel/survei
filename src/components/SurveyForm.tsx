@@ -4,7 +4,6 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
-  ClipboardCheck,
   MessageSquareText,
   RotateCcw,
   Send,
@@ -12,10 +11,9 @@ import {
   Users,
 } from 'lucide-react';
 import { collection, doc, serverTimestamp, setDoc } from 'firebase/firestore';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ALL_STATEMENTS,
-  INTRO_PARAGRAPHS,
   OPEN_QUESTIONS,
   OVERALL_SATISFACTION_OPTIONS,
   OpenQuestionsMap,
@@ -33,6 +31,11 @@ import {
   StudentClass,
 } from '../data/surveyInstrument';
 import { OperationType, db, handleFirestoreError } from '../lib/firebase';
+import {
+  DEFAULT_SURVEY_SETTINGS,
+  SurveySettingsData,
+  fetchSurveySettings,
+} from '../lib/surveySettings';
 
 interface SubmittedReceipt {
   referenceId: string;
@@ -59,10 +62,23 @@ export function SurveyForm() {
   const [wouldRecommend, setWouldRecommend] = useState<RecommendType | ''>('');
 
   const [showFullIntro, setShowFullIntro] = useState(false);
+  const [surveySettings, setSurveySettings] = useState<SurveySettingsData>(
+    DEFAULT_SURVEY_SETTINGS
+  );
   const [attemptedSubmit, setAttemptedSubmit] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<SubmittedReceipt | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void fetchSurveySettings().then((data) => {
+      if (active) setSurveySettings(data);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const answeredStatementsCount = useMemo(
     () => ALL_STATEMENTS.filter((s) => typeof scores[s.key] === 'number').length,
@@ -276,7 +292,7 @@ export function SurveyForm() {
           />
           <path
             d="M0,62 C390,124 980,18 1440,78 L1440,120 L0,120 Z"
-            fill="#F3F7F4"
+            fill="#E9F2EC"
           />
         </svg>
       </div>
@@ -287,10 +303,15 @@ export function SurveyForm() {
         className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 -mt-24 sm:-mt-28 pb-10 space-y-5"
       >
         {/* Floating Official School Header Card */}
-        <header className="bg-white border border-emerald-950/10 rounded-2xl shadow-sm p-5 sm:p-7">
+        <header className="bg-[#F6FAF7] border border-[#0B5D34]/15 rounded-2xl shadow-sm p-5 sm:p-7">
           <div className="flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-5">
-            <div className="w-14 h-14 rounded-full bg-[#E8F5EE] border-2 border-[#0B5D34]/20 text-[#0B5D34] flex items-center justify-center shrink-0">
-              <ClipboardCheck className="w-7 h-7" aria-hidden="true" />
+            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white border border-emerald-950/10 p-1.5 flex items-center justify-center shrink-0">
+              <img
+                src={SCHOOL_INFO.logoPath}
+                alt="Lambang UPT SD Negeri 029 Bentenna"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-contain"
+              />
             </div>
 
             <div className="flex-1 min-w-0">
@@ -312,30 +333,47 @@ export function SurveyForm() {
                 Survei Kepuasan Orang Tua/Wali Murid Tahun 2026
               </h1>
               <p className="mt-1.5 text-sm text-stone-600 leading-relaxed max-w-2xl">
-                Mohon isi penilaian secara jujur dan objektif untuk perbaikan mutu layanan sekolah. Identitas nama tidak wajib dicantumkan.
+                {surveySettings.shortSubtitle}
               </p>
 
               <button
                 type="button"
                 onClick={() => setShowFullIntro((v) => !v)}
-                className="mt-2.5 inline-flex items-center gap-1 text-xs font-semibold text-[#0B5D34] hover:underline cursor-pointer"
+                className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#EEF6F1] border border-[#0B5D34]/15 text-xs sm:text-sm font-semibold text-[#0B5D34] hover:bg-[#E4F2EA] transition-colors cursor-pointer min-h-[38px]"
               >
                 <span>{showFullIntro ? 'Sembunyikan pengantar resmi' : 'Baca pengantar resmi'}</span>
                 {showFullIntro ? (
-                  <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+                  <ChevronUp className="w-4 h-4" aria-hidden="true" />
                 ) : (
-                  <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                  <ChevronDown className="w-4 h-4" aria-hidden="true" />
                 )}
               </button>
 
               {showFullIntro && (
-                <div className="mt-3 pt-3 border-t border-stone-100 space-y-2 text-xs sm:text-sm text-stone-600 leading-relaxed max-w-2xl">
-                  {INTRO_PARAGRAPHS.map((p, idx) => (
-                    <p key={idx}>{p}</p>
-                  ))}
-                  <p className="pt-1 font-medium text-stone-800">
-                    {SCHOOL_INFO.dateLabel} — {SCHOOL_INFO.principalTitle}
-                  </p>
+                <div className="mt-3.5 p-4 sm:p-5 rounded-xl bg-[#E7F2EB] border border-[#0B5D34]/15 space-y-3 text-sm sm:text-[15px] text-[#1C1917] leading-relaxed max-w-2xl">
+                  {surveySettings.introText
+                    .split(/\n+/)
+                    .map((line) => line.trim())
+                    .filter(Boolean)
+                    .map((p, idx) => (
+                      <p key={idx}>{p}</p>
+                    ))}
+                  <div className="pt-3 mt-1 border-t border-[#0B5D34]/15 text-sm text-[#1C1917]">
+                    <p className="font-semibold">{surveySettings.dateLabel}</p>
+                    <p className="text-stone-700">{surveySettings.principalTitle}</p>
+                    {surveySettings.principalName.trim() ? (
+                      <p className="mt-4 font-semibold underline underline-offset-4 text-[#1C1917]">
+                        {surveySettings.principalName}
+                      </p>
+                    ) : (
+                      <p className="mt-4 text-stone-500">(........................................)</p>
+                    )}
+                    {surveySettings.principalNip.trim() && (
+                      <p className="text-xs sm:text-sm text-stone-700 font-mono">
+                        {surveySettings.principalNip}
+                      </p>
+                    )}
+                  </div>
                 </div>
               )}
             </div>
@@ -345,7 +383,7 @@ export function SurveyForm() {
         {/* B. Identitas Responden */}
         <section
           aria-labelledby="heading-identitas"
-          className="bg-white border border-emerald-950/10 rounded-2xl shadow-xs p-5 sm:p-6 space-y-4"
+          className="bg-[#F6FAF7] border border-[#0B5D34]/15 rounded-2xl shadow-xs p-5 sm:p-6 space-y-4"
         >
           <div className="flex items-center gap-2.5">
             <span className="w-8 h-8 rounded-full bg-[#E8F5EE] text-[#0B5D34] flex items-center justify-center shrink-0">
@@ -374,7 +412,7 @@ export function SurveyForm() {
                 onChange={(e) => setRespondentName(e.target.value.slice(0, 120))}
                 maxLength={120}
                 placeholder="Boleh dikosongkan"
-                className="mt-1.5 w-full px-3.5 py-2 bg-[#F8FAF9] border border-stone-200 rounded-lg text-sm text-[#1C1917] placeholder:text-stone-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0B5D34] min-h-[40px]"
+                className="mt-1.5 w-full px-3.5 py-2 bg-white border border-[#0B5D34]/20 rounded-lg text-sm text-[#1C1917] placeholder:text-stone-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0B5D34] min-h-[40px]"
               />
             </div>
 
@@ -485,7 +523,7 @@ export function SurveyForm() {
             return (
               <div
                 key={section.id}
-                className="bg-white border border-emerald-950/10 rounded-2xl shadow-xs overflow-hidden"
+                className="bg-[#F6FAF7] border border-[#0B5D34]/15 rounded-2xl shadow-xs overflow-hidden"
               >
                 <div className="px-5 py-3 bg-[#0B5D34] text-white flex items-center justify-between gap-4">
                   <h3 className="font-serif text-sm sm:text-base font-semibold">
@@ -496,8 +534,8 @@ export function SurveyForm() {
                   </span>
                 </div>
 
-                <div className="divide-y divide-stone-100">
-                  {section.statements.map((stmt) => {
+                <div className="divide-y divide-[#0B5D34]/10">
+                  {section.statements.map((stmt, stmtIndex) => {
                     const selectedScore = scores[stmt.key];
                     const selectedLabel = SCORE_SCALE.find(
                       (s) => s.value === selectedScore
@@ -509,7 +547,11 @@ export function SurveyForm() {
                         key={stmt.key}
                         id={`statement-${stmt.key}`}
                         className={`px-4 py-3 sm:px-5 sm:py-3.5 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-2.5 md:gap-6 ${
-                          isMissing ? 'bg-red-50/50' : 'bg-white'
+                          isMissing
+                            ? 'bg-red-50/60'
+                            : stmtIndex % 2 === 1
+                              ? 'bg-[#EDF5F0]/75'
+                              : 'bg-[#F6FAF7]'
                         }`}
                       >
                         <div className="flex items-start gap-2.5 min-w-0 flex-1">
@@ -576,7 +618,7 @@ export function SurveyForm() {
         {/* E. Pertanyaan Terbuka */}
         <section
           aria-labelledby="heading-terbuka"
-          className="bg-white border border-emerald-950/10 rounded-2xl shadow-xs p-5 sm:p-6 space-y-4"
+          className="bg-[#F6FAF7] border border-[#0B5D34]/15 rounded-2xl shadow-xs p-5 sm:p-6 space-y-4"
         >
           <div className="flex items-center gap-2.5">
             <span className="w-8 h-8 rounded-full bg-[#E8F5EE] text-[#0B5D34] flex items-center justify-center shrink-0">
@@ -606,7 +648,7 @@ export function SurveyForm() {
                   onChange={(e) => handleOpenChange(q.key, e.target.value)}
                   maxLength={2000}
                   placeholder={q.placeholder}
-                  className="mt-1.5 w-full px-3.5 py-2 bg-[#F8FAF9] border border-stone-200 rounded-lg text-sm text-[#1C1917] placeholder:text-stone-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0B5D34] resize-y"
+                  className="mt-1.5 w-full px-3.5 py-2 bg-white border border-[#0B5D34]/20 rounded-lg text-sm text-[#1C1917] placeholder:text-stone-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0B5D34] resize-y"
                 />
               </div>
             ))}
@@ -616,7 +658,7 @@ export function SurveyForm() {
         {/* F. Penilaian Umum */}
         <section
           aria-labelledby="heading-penilaian-umum"
-          className="bg-white border border-emerald-950/10 rounded-2xl shadow-xs p-5 sm:p-6 space-y-5"
+          className="bg-[#F6FAF7] border border-[#0B5D34]/15 rounded-2xl shadow-xs p-5 sm:p-6 space-y-5"
         >
           <div className="flex items-center gap-2.5">
             <span className="w-8 h-8 rounded-full bg-[#E8F5EE] text-[#0B5D34] flex items-center justify-center shrink-0">

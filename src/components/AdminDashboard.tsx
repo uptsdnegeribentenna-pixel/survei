@@ -54,6 +54,11 @@ import {
   googleProvider,
   handleFirestoreError,
 } from '../lib/firebase';
+import {
+  DEFAULT_SURVEY_SETTINGS,
+  SurveySettingsData,
+  fetchSurveySettings,
+} from '../lib/surveySettings';
 
 const FOLLOW_UP_STATUSES: FollowUpStatus[] = [
   'Direncanakan',
@@ -61,7 +66,12 @@ const FOLLOW_UP_STATUSES: FollowUpStatus[] = [
   'Selesai',
 ];
 
-type AdminSubTab = 'ringkasan' | 'butir' | 'masukan' | 'tindak_lanjut';
+type AdminSubTab =
+  | 'ringkasan'
+  | 'butir'
+  | 'masukan'
+  | 'tindak_lanjut'
+  | 'pengaturan';
 
 export function AdminDashboard() {
   const [user, setUser] = useState<User | null>(null);
@@ -93,6 +103,16 @@ export function AdminDashboard() {
   const [planStatus, setPlanStatus] = useState<FollowUpStatus>('Direncanakan');
   const [savingPlan, setSavingPlan] = useState(false);
   const [planFormError, setPlanFormError] = useState<string | null>(null);
+
+  // Survey intro & principal settings state
+  const [settingsForm, setSettingsForm] = useState<SurveySettingsData>(
+    DEFAULT_SURVEY_SETTINGS
+  );
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [settingsMessage, setSettingsMessage] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
 
   const formatAuthError = (error: unknown): string => {
     const code =
@@ -224,6 +244,11 @@ export function AdminDashboard() {
       if (msg.toLowerCase().includes('permission')) {
         handleFirestoreError(error, OperationType.LIST, 'follow_up_plans');
       }
+    }
+
+    try {
+      const loadedSettings = await fetchSurveySettings();
+      setSettingsForm(loadedSettings);
     } finally {
       setLoadingData(false);
     }
@@ -454,6 +479,73 @@ export function AdminDashboard() {
     }
   };
 
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const shortSubtitle = settingsForm.shortSubtitle.trim().slice(0, 300);
+    const introText = settingsForm.introText.trim().slice(0, 3000);
+    const dateLabel = settingsForm.dateLabel.trim().slice(0, 120);
+    const principalTitle = settingsForm.principalTitle.trim().slice(0, 150);
+    const principalName = settingsForm.principalName.trim().slice(0, 150);
+    const principalNip = settingsForm.principalNip.trim().slice(0, 60);
+
+    if (
+      shortSubtitle.length < 2 ||
+      introText.length < 10 ||
+      dateLabel.length < 2 ||
+      principalTitle.length < 2
+    ) {
+      setSettingsMessage({
+        type: 'error',
+        text: 'Kalimat ringkas, teks pengantar resmi, tempat/tanggal, dan jabatan kepala sekolah wajib diisi.',
+      });
+      return;
+    }
+
+    setSavingSettings(true);
+    setSettingsMessage(null);
+    const path = 'survey_settings/default';
+
+    try {
+      await setDoc(doc(db, 'survey_settings', 'default'), {
+        shortSubtitle,
+        introText,
+        dateLabel,
+        principalTitle,
+        principalName,
+        principalNip,
+        updatedAt: serverTimestamp(),
+      });
+      setSettingsForm({
+        shortSubtitle,
+        introText,
+        dateLabel,
+        principalTitle,
+        principalName,
+        principalNip,
+      });
+      setSettingsMessage({
+        type: 'success',
+        text: 'Perubahan pengantar, tanggal, dan identitas kepala sekolah berhasil disimpan.',
+      });
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      if (msg.toLowerCase().includes('permission')) {
+        handleFirestoreError(error, OperationType.WRITE, path);
+      }
+      setSettingsMessage({
+        type: 'error',
+        text: 'Gagal menyimpan pengaturan. Pastikan koneksi stabil lalu coba lagi.',
+      });
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  const handleResetSettingsToDefault = () => {
+    setSettingsForm(DEFAULT_SURVEY_SETTINGS);
+    setSettingsMessage(null);
+  };
+
   const handleExportCsv = () => {
     if (filteredResponses.length === 0) return;
 
@@ -681,6 +773,7 @@ export function AdminDashboard() {
               { id: 'butir', label: 'Analisis 25 Butir' },
               { id: 'masukan', label: 'Masukan & Data' },
               { id: 'tindak_lanjut', label: 'Rencana Tindak Lanjut' },
+              { id: 'pengaturan', label: 'Pengaturan Teks' },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -756,7 +849,10 @@ export function AdminDashboard() {
       </div>
 
       {/* Empty State */}
-      {!loadingData && metrics.count === 0 && activeTab !== 'tindak_lanjut' && (
+      {!loadingData &&
+        metrics.count === 0 &&
+        activeTab !== 'tindak_lanjut' &&
+        activeTab !== 'pengaturan' && (
         <div className="bg-white border border-stone-200 rounded-xl p-10 text-center">
           <h2 className="font-serif text-xl font-semibold text-[#1C1917]">
             Belum Ada Jawaban Survei{selectedClass !== 'Semua' ? ` untuk ${selectedClass}` : ''}
@@ -1419,6 +1515,255 @@ export function AdminDashboard() {
           </div>
         </div>
       )}
+
+      {/* TAB 5: Pengaturan Kalimat Pengantar, Tanggal & Identitas Kepala Sekolah */}
+      {activeTab === 'pengaturan' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <form
+            onSubmit={handleSaveSettings}
+            className="lg:col-span-7 bg-white border border-stone-200 rounded-xl p-6 sm:p-7 space-y-5"
+          >
+            <div className="pb-4 border-b border-stone-200">
+              <h2 className="font-serif text-xl font-semibold text-[#1C1917]">
+                Pengaturan Pengantar, Tanggal & Kepala Sekolah
+              </h2>
+              <p className="mt-1 text-sm text-stone-600">
+                Ubah teks pengantar survei, tempat dan tanggal surat, serta nama/NIP kepala sekolah yang tampil di formulir survei dan laporan cetak.
+              </p>
+            </div>
+
+            {settingsMessage && (
+              <div
+                role="status"
+                className={`p-3.5 rounded-lg border text-sm ${
+                  settingsMessage.type === 'success'
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                    : 'bg-red-50 border-red-200 text-red-800'
+                }`}
+              >
+                {settingsMessage.text}
+              </div>
+            )}
+
+            <div>
+              <label
+                htmlFor="setting-short-subtitle"
+                className="block text-xs font-medium text-stone-700"
+              >
+                Kalimat Ringkas di Kartu Judul Formulir
+              </label>
+              <textarea
+                id="setting-short-subtitle"
+                rows={2}
+                required
+                maxLength={300}
+                value={settingsForm.shortSubtitle}
+                onChange={(e) =>
+                  setSettingsForm((prev) => ({
+                    ...prev,
+                    shortSubtitle: e.target.value,
+                  }))
+                }
+                className="mt-1.5 w-full px-3.5 py-2.5 bg-[#FBF9F5] border border-stone-300 rounded-lg text-sm text-[#1C1917]"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="setting-intro-text"
+                className="block text-xs font-medium text-stone-700"
+              >
+                Kalimat Pengantar Resmi (Bagian A)
+              </label>
+              <textarea
+                id="setting-intro-text"
+                rows={6}
+                required
+                maxLength={3000}
+                value={settingsForm.introText}
+                onChange={(e) =>
+                  setSettingsForm((prev) => ({
+                    ...prev,
+                    introText: e.target.value,
+                  }))
+                }
+                className="mt-1.5 w-full px-3.5 py-2.5 bg-[#FBF9F5] border border-stone-300 rounded-lg text-sm text-[#1C1917] leading-relaxed"
+              />
+              <p className="mt-1 text-xs text-stone-500">
+                Pisahkan paragraf dengan baris baru (Enter).
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label
+                  htmlFor="setting-date-label"
+                  className="block text-xs font-medium text-stone-700"
+                >
+                  Tempat & Tanggal
+                </label>
+                <input
+                  id="setting-date-label"
+                  type="text"
+                  required
+                  maxLength={120}
+                  value={settingsForm.dateLabel}
+                  onChange={(e) =>
+                    setSettingsForm((prev) => ({
+                      ...prev,
+                      dateLabel: e.target.value,
+                    }))
+                  }
+                  placeholder="Contoh: Bentenna, Desember 2026"
+                  className="mt-1.5 w-full px-3.5 py-2.5 bg-[#FBF9F5] border border-stone-300 rounded-lg text-sm text-[#1C1917]"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="setting-principal-title"
+                  className="block text-xs font-medium text-stone-700"
+                >
+                  Jabatan Penandatangan
+                </label>
+                <input
+                  id="setting-principal-title"
+                  type="text"
+                  required
+                  maxLength={150}
+                  value={settingsForm.principalTitle}
+                  onChange={(e) =>
+                    setSettingsForm((prev) => ({
+                      ...prev,
+                      principalTitle: e.target.value,
+                    }))
+                  }
+                  placeholder="Contoh: Kepala UPT SD Negeri 029 Bentenna"
+                  className="mt-1.5 w-full px-3.5 py-2.5 bg-[#FBF9F5] border border-stone-300 rounded-lg text-sm text-[#1C1917]"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="setting-principal-name"
+                  className="block text-xs font-medium text-stone-700"
+                >
+                  Nama Kepala Sekolah
+                </label>
+                <input
+                  id="setting-principal-name"
+                  type="text"
+                  maxLength={150}
+                  value={settingsForm.principalName}
+                  onChange={(e) =>
+                    setSettingsForm((prev) => ({
+                      ...prev,
+                      principalName: e.target.value,
+                    }))
+                  }
+                  placeholder="Contoh: Hj. Hasnah, S.Pd., M.Pd."
+                  className="mt-1.5 w-full px-3.5 py-2.5 bg-[#FBF9F5] border border-stone-300 rounded-lg text-sm text-[#1C1917]"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="setting-principal-nip"
+                  className="block text-xs font-medium text-stone-700"
+                >
+                  NIP Kepala Sekolah (opsional)
+                </label>
+                <input
+                  id="setting-principal-nip"
+                  type="text"
+                  maxLength={60}
+                  value={settingsForm.principalNip}
+                  onChange={(e) =>
+                    setSettingsForm((prev) => ({
+                      ...prev,
+                      principalNip: e.target.value,
+                    }))
+                  }
+                  placeholder="Contoh: NIP. 19720514 199603 2 004"
+                  className="mt-1.5 w-full px-3.5 py-2.5 bg-[#FBF9F5] border border-stone-300 rounded-lg text-sm text-[#1C1917]"
+                />
+              </div>
+            </div>
+
+            <div className="pt-4 border-t border-stone-200 flex flex-wrap items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={handleResetSettingsToDefault}
+                className="px-4 py-2 text-xs sm:text-sm font-medium text-stone-600 hover:text-[#1C1917] cursor-pointer"
+              >
+                Kembalikan ke Teks Bawaan
+              </button>
+              <button
+                type="submit"
+                disabled={savingSettings}
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#14532D] text-white text-sm font-semibold rounded-lg hover:bg-[#166534] disabled:opacity-60 cursor-pointer min-h-[42px]"
+              >
+                <Check className="w-4 h-4" aria-hidden="true" />
+                <span>{savingSettings ? 'Menyimpan...' : 'Simpan Pengaturan'}</span>
+              </button>
+            </div>
+          </form>
+
+          {/* Live Preview */}
+          <div className="lg:col-span-5 bg-white border border-stone-200 rounded-xl p-6 sm:p-7">
+            <p className="text-xs font-medium tracking-widest uppercase text-stone-500">
+              Pratinjau Tampilan Formulir
+            </p>
+            <h3 className="mt-1 font-serif text-lg font-semibold text-[#1C1917]">
+              Survei Kepuasan Orang Tua/Wali Murid Tahun 2026
+            </h3>
+            <p className="mt-2 text-sm text-stone-600 leading-relaxed">
+              {settingsForm.shortSubtitle}
+            </p>
+
+            <div className="mt-5 pt-5 border-t border-stone-200 space-y-2.5 text-xs sm:text-sm text-stone-700 leading-relaxed">
+              {settingsForm.introText
+                .split(/\n+/)
+                .map((line) => line.trim())
+                .filter(Boolean)
+                .map((p, idx) => (
+                  <p key={idx}>{p}</p>
+                ))}
+            </div>
+
+            <div className="mt-6 pt-4 border-t border-stone-100 text-sm text-[#1C1917]">
+              <p className="font-medium">{settingsForm.dateLabel}</p>
+              <p className="text-stone-600">{settingsForm.principalTitle}</p>
+              {settingsForm.principalName.trim() ? (
+                <p className="mt-6 font-semibold underline underline-offset-4">
+                  {settingsForm.principalName}
+                </p>
+              ) : (
+                <p className="mt-6 text-stone-400">(........................................)</p>
+              )}
+              {settingsForm.principalNip.trim() && (
+                <p className="text-xs font-mono text-stone-600">
+                  {settingsForm.principalNip}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Printable Official Signature Block (visible on print) */}
+      <div className="hidden print:flex justify-end pt-8 pr-6">
+        <div className="text-sm text-[#1C1917]">
+          <p>{settingsForm.dateLabel}</p>
+          <p>{settingsForm.principalTitle}</p>
+          <p className="mt-12 font-semibold underline underline-offset-4">
+            {settingsForm.principalName.trim() || '(........................................)'}
+          </p>
+          {settingsForm.principalNip.trim() && (
+            <p className="text-xs font-mono">{settingsForm.principalNip}</p>
+          )}
+        </div>
+      </div>
     </section>
   );
 }

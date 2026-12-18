@@ -162,6 +162,14 @@ Kepala ${SCHOOL_INFO.shortName}`;
         {/* Printable QR Card */}
         <div className="lg:col-span-5">
           <div className="bg-white border border-stone-200 rounded-xl p-6 sm:p-8 text-center print-break-inside-avoid">
+            <div className="w-16 h-16 mx-auto mb-3 flex items-center justify-center">
+              <img
+                src={SCHOOL_INFO.logoPath}
+                alt="Lambang UPT SD Negeri 029 Bentenna"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-contain"
+              />
+            </div>
             <p className="text-xs font-medium tracking-widest uppercase text-stone-500">
               {SCHOOL_INFO.government}
             </p>

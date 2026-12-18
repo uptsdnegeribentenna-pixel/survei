@@ -71,6 +71,7 @@ export const SCHOOL_INFO = {
   principalTitle: 'Kepala UPT SD Negeri 029 Bentenna',
   adminEmail: 'uptsdnegeribentenna@gmail.com',
   pdfPath: '/assets/aistudio/Survei_Kepuasan_Orang_Tua_UPT_SD_Negeri_029_Bentenna_2026__1__2492575e.pdf',
+  logoPath: '/assets/aistudio/logo_Sekolah_UPT_SD_Negeri_029_Bentenna2_1ee8878c.png',
 };
 
 export const INTRO_PARAGRAPHS = [

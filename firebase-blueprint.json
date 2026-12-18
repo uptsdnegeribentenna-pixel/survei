@@ -143,6 +143,54 @@
         }
       },
       "required": ["email", "role", "createdAt"]
+    },
+    "SurveySettings": {
+      "title": "SurveySettings",
+      "description": "Pengaturan kalimat pengantar, tanggal, serta identitas kepala sekolah pada formulir survei.",
+      "type": "object",
+      "properties": {
+        "shortSubtitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 300
+        },
+        "introText": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 3000
+        },
+        "dateLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "principalTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 150
+        },
+        "principalName": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "principalNip": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "shortSubtitle",
+        "introText",
+        "dateLabel",
+        "principalTitle",
+        "principalName",
+        "principalNip",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -157,6 +205,10 @@
     "/admins/{adminId}": {
       "schema": { "$ref": "#/entities/AdminUser" },
       "description": "Dokumen admin tambahan selain email admin utama sekolah."
+    },
+    "/survey_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SurveySettings" },
+      "description": "Pengaturan teks pengantar dan identitas kepala sekolah (public get untuk default, admin-only write)."
     }
   }
 }

@@ -163,6 +163,34 @@ service cloud.firestore {
         data.createdAt is timestamp;
     }
 
+    function isValidSurveySettings(data) {
+      return data.keys().hasAll([
+          'shortSubtitle',
+          'introText',
+          'dateLabel',
+          'principalTitle',
+          'principalName',
+          'principalNip',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'shortSubtitle',
+          'introText',
+          'dateLabel',
+          'principalTitle',
+          'principalName',
+          'principalNip',
+          'updatedAt'
+        ]) &&
+        data.shortSubtitle is string && data.shortSubtitle.size() >= 2 && data.shortSubtitle.size() <= 300 &&
+        data.introText is string && data.introText.size() >= 10 && data.introText.size() <= 3000 &&
+        data.dateLabel is string && data.dateLabel.size() >= 2 && data.dateLabel.size() <= 120 &&
+        data.principalTitle is string && data.principalTitle.size() >= 2 && data.principalTitle.size() <= 150 &&
+        data.principalName is string && data.principalName.size() <= 150 &&
+        data.principalNip is string && data.principalNip.size() <= 60 &&
+        data.updatedAt is timestamp;
+    }
+
     match /survey_responses/{responseId} {
       allow get: if isValidId(responseId) && isAdmin();
       allow list: if isAdmin();
@@ -202,6 +230,29 @@ service cloud.firestore {
         incoming().createdAt == request.time;
       allow update: if false;
       allow delete: if isValidId(adminId) && isAdmin() && adminId != request.auth.uid;
+    }
+
+    match /survey_settings/{settingId} {
+      allow get: if settingId == 'default';
+      allow list: if false;
+      allow create: if isAdmin() &&
+        settingId == 'default' &&
+        isValidSurveySettings(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        settingId == 'default' &&
+        isValidSurveySettings(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'shortSubtitle',
+          'introText',
+          'dateLabel',
+          'principalTitle',
+          'principalName',
+          'principalNip',
+          'updatedAt'
+        ]);
+      allow delete: if false;
     }
   }
 }
