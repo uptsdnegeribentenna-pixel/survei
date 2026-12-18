@@ -1377,7 +1377,7 @@ export function AdminDashboard() {
                     maxLength={500}
                     value={planAction}
                     onChange={(e) => setPlanAction(e.target.value)}
-                    placeholder="Contoh: Penjadwalan piket kebersihan rutin dan perbaikan saluran air toilet siswa"
+                    placeholder="Contoh: Penjadwalan piket kebersihan rutin dan perbaikan saluran air toilet murid"
                     className="mt-1.5 w-full px-3.5 py-2.5 bg-white border border-stone-300 rounded-lg text-sm text-[#1C1917]"
                   />
                 </div>

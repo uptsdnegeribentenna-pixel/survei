@@ -13,12 +13,12 @@
         "studentClass": {
           "type": "string",
           "enum": ["Kelas 1", "Kelas 2", "Kelas 3", "Kelas 4", "Kelas 5", "Kelas 6"],
-          "description": "Kelas peserta didik."
+          "description": "Kelas murid."
         },
         "relationship": {
           "type": "string",
           "enum": ["Ayah", "Ibu", "Wali murid"],
-          "description": "Hubungan responden dengan peserta didik."
+          "description": "Hubungan responden dengan murid."
         },
         "scores": {
           "type": "object",

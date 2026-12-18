@@ -76,7 +76,7 @@ export const SCHOOL_INFO = {
 
 export const INTRO_PARAGRAPHS = [
   'Yth. Bapak/Ibu Orang Tua/Wali Murid,',
-  'Dalam rangka meningkatkan kualitas pelayanan pendidikan di UPT SD Negeri 029 Bentenna, kami melaksanakan Survei Kepuasan Orang Tua/Wali Murid Tahun 2026. Survei ini bertujuan memperoleh penilaian, masukan, dan saran terhadap pelayanan sekolah, pelaksanaan pembelajaran, komunikasi, sarana prasarana, serta pembinaan peserta didik.',
+  'Dalam rangka meningkatkan kualitas pelayanan pendidikan di UPT SD Negeri 029 Bentenna, kami melaksanakan Survei Kepuasan Orang Tua/Wali Murid Tahun 2026. Survei ini bertujuan memperoleh penilaian, masukan, dan saran terhadap pelayanan sekolah, pelaksanaan pembelajaran, komunikasi, sarana prasarana, serta pembinaan murid.',
   'Kami mengharapkan Bapak/Ibu mengisi kuesioner ini secara jujur dan objektif sesuai pengalaman. Jawaban akan digunakan sebagai bahan evaluasi dan perbaikan mutu layanan sekolah. Identitas responden tidak wajib dicantumkan. Terima kasih atas partisipasi dan kerja sama Bapak/Ibu.',
 ];
 
@@ -136,7 +136,7 @@ export const SURVEY_SECTIONS: SurveySection[] = [
       {
         number: 4,
         key: 'q4',
-        text: 'Sekolah memberikan pelayanan secara adil tanpa membeda-bedakan peserta didik.',
+        text: 'Sekolah memberikan pelayanan secara adil tanpa membeda-bedakan murid.',
       },
       {
         number: 5,
@@ -158,12 +158,12 @@ export const SURVEY_SECTIONS: SurveySection[] = [
       {
         number: 7,
         key: 'q7',
-        text: 'Guru menunjukkan sikap ramah, sabar, dan perhatian kepada peserta didik.',
+        text: 'Guru menunjukkan sikap ramah, sabar, dan perhatian kepada murid.',
       },
       {
         number: 8,
         key: 'q8',
-        text: 'Guru memberikan kesempatan kepada peserta didik untuk aktif bertanya dan berpendapat.',
+        text: 'Guru memberikan kesempatan kepada murid untuk aktif bertanya dan berpendapat.',
       },
       {
         number: 9,
@@ -178,7 +178,7 @@ export const SURVEY_SECTIONS: SurveySection[] = [
       {
         number: 11,
         key: 'q11',
-        text: 'Guru menanamkan nilai kedisiplinan, tanggung jawab, dan karakter positif kepada peserta didik.',
+        text: 'Guru menanamkan nilai kedisiplinan, tanggung jawab, dan karakter positif kepada murid.',
       },
     ],
   },
@@ -205,7 +205,7 @@ export const SURVEY_SECTIONS: SurveySection[] = [
       {
         number: 15,
         key: 'q15',
-        text: 'Sekolah memberikan informasi apabila terdapat permasalahan yang berkaitan dengan peserta didik.',
+        text: 'Sekolah memberikan informasi apabila terdapat permasalahan yang berkaitan dengan murid.',
       },
     ],
   },
@@ -243,13 +243,13 @@ export const SURVEY_SECTIONS: SurveySection[] = [
   },
   {
     id: 5,
-    title: '5. Pembinaan Karakter dan Pelayanan Peserta Didik',
+    title: '5. Pembinaan Karakter dan Pelayanan Murid',
     shortTitle: 'Pembinaan Karakter',
     statements: [
       {
         number: 21,
         key: 'q21',
-        text: 'Sekolah membiasakan peserta didik untuk bersikap disiplin dan bertanggung jawab.',
+        text: 'Sekolah membiasakan murid untuk bersikap disiplin dan bertanggung jawab.',
       },
       {
         number: 22,
@@ -259,12 +259,12 @@ export const SURVEY_SECTIONS: SurveySection[] = [
       {
         number: 23,
         key: 'q23',
-        text: 'Sekolah memberikan perhatian terhadap keamanan dan kenyamanan peserta didik.',
+        text: 'Sekolah memberikan perhatian terhadap keamanan dan kenyamanan murid.',
       },
       {
         number: 24,
         key: 'q24',
-        text: 'Sekolah memberikan kesempatan kepada peserta didik untuk mengembangkan bakat dan minat.',
+        text: 'Sekolah memberikan kesempatan kepada murid untuk mengembangkan bakat dan minat.',
       },
       {
         number: 25,

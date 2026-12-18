@@ -418,11 +418,11 @@ export function SurveyForm() {
 
             <div id="field-relationship" className="md:col-span-7">
               <p className="text-xs sm:text-sm font-medium text-[#1C1917]">
-                Hubungan dengan siswa <span className="text-red-700" aria-hidden="true">*</span>
+                Hubungan dengan murid <span className="text-red-700" aria-hidden="true">*</span>
               </p>
               <div
                 role="radiogroup"
-                aria-label="Hubungan dengan peserta didik"
+                aria-label="Hubungan dengan murid"
                 className="mt-1.5 flex flex-wrap gap-2"
               >
                 {RELATIONSHIPS.map((rel) => {
