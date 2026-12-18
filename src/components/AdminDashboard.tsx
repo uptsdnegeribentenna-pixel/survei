@@ -12,8 +12,10 @@ import {
 } from 'lucide-react';
 import {
   User,
+  getRedirectResult,
   onAuthStateChanged,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
 } from 'firebase/auth';
 import {
@@ -92,8 +94,38 @@ export function AdminDashboard() {
   const [savingPlan, setSavingPlan] = useState(false);
   const [planFormError, setPlanFormError] = useState<string | null>(null);
 
+  const formatAuthError = (error: unknown): string => {
+    const code =
+      typeof error === 'object' && error !== null && 'code' in error
+        ? String((error as { code?: string }).code)
+        : '';
+    const hostname =
+      typeof window !== 'undefined' ? window.location.hostname : '';
+
+    if (code === 'auth/unauthorized-domain') {
+      return `Domain "${hostname}" belum terdaftar di Firebase Authentication. Tambahkan domain ini di Firebase Console → Authentication → Settings → Authorized domains (atau buka Dasbor Hasil lewat tautan resmi aplikasi).`;
+    }
+    if (code === 'auth/popup-blocked') {
+      return 'Jendela login Google diblokir oleh browser. Izinkan pop-up untuk situs ini lalu coba masuk lagi.';
+    }
+    if (code === 'auth/network-request-failed') {
+      return 'Koneksi jaringan bermasalah saat menghubungi server login Google. Periksa internet Anda.';
+    }
+    return `Gagal masuk dengan akun Google${code ? ` (${code})` : ''}. Silakan coba lagi.`;
+  };
+
   // Monitor auth state & verify admin role
   useEffect(() => {
+    getRedirectResult(auth).catch((error) => {
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: string }).code)
+          : '';
+      if (code && code !== 'auth/popup-closed-by-user') {
+        setAuthError(formatAuthError(error));
+      }
+    });
+
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
       if (!currentUser) {
@@ -206,10 +238,27 @@ export function AdminDashboard() {
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (error) {
-      const msg = error instanceof Error ? error.message : String(error);
-      if (!msg.includes('popup-closed-by-user')) {
-        setAuthError('Gagal masuk dengan akun Google. Silakan coba lagi.');
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: string }).code)
+          : '';
+      if (code === 'auth/popup-closed-by-user') {
+        return;
       }
+      if (
+        code === 'auth/popup-blocked' &&
+        typeof window !== 'undefined' &&
+        window.self === window.top
+      ) {
+        try {
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        } catch (redirectError) {
+          setAuthError(formatAuthError(redirectError));
+          return;
+        }
+      }
+      setAuthError(formatAuthError(error));
     }
   };
 

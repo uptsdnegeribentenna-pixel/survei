@@ -19,7 +19,6 @@ export function TopBar({ activeView, onChangeView, surveyUrl }: TopBarProps) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2200);
     } catch {
-      // Fallback copy if clipboard blocked
       const input = document.createElement('input');
       input.value = surveyUrl;
       document.body.appendChild(input);
@@ -32,12 +31,12 @@ export function TopBar({ activeView, onChangeView, surveyUrl }: TopBarProps) {
   };
 
   return (
-    <header className="no-print bg-[#FBF9F5] border-b border-stone-200/90">
+    <header className="no-print bg-white border-b border-emerald-950/10">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
         <button
           type="button"
           onClick={() => onChangeView('survey')}
-          className="font-serif text-base sm:text-lg font-semibold tracking-tight text-[#1C1917] whitespace-nowrap shrink-0 hover:text-[#14532D] transition-colors cursor-pointer text-left"
+          className="font-serif text-base sm:text-lg font-semibold tracking-tight text-[#1C1917] whitespace-nowrap shrink-0 hover:text-[#0B5D34] transition-colors cursor-pointer text-left"
         >
           UPT SD Negeri 029 Bentenna
         </button>
@@ -49,9 +48,9 @@ export function TopBar({ activeView, onChangeView, surveyUrl }: TopBarProps) {
           <button
             type="button"
             onClick={() => onChangeView('survey')}
-            className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               activeView === 'survey'
-                ? 'border-[#14532D] text-[#14532D]'
+                ? 'border-[#0B5D34] text-[#0B5D34] font-semibold'
                 : 'border-transparent hover:text-[#1C1917]'
             }`}
           >
@@ -60,9 +59,9 @@ export function TopBar({ activeView, onChangeView, surveyUrl }: TopBarProps) {
           <button
             type="button"
             onClick={() => onChangeView('share')}
-            className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               activeView === 'share'
-                ? 'border-[#14532D] text-[#14532D]'
+                ? 'border-[#0B5D34] text-[#0B5D34] font-semibold'
                 : 'border-transparent hover:text-[#1C1917]'
             }`}
           >
@@ -71,9 +70,9 @@ export function TopBar({ activeView, onChangeView, surveyUrl }: TopBarProps) {
           <button
             type="button"
             onClick={() => onChangeView('admin')}
-            className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               activeView === 'admin'
-                ? 'border-[#14532D] text-[#14532D]'
+                ? 'border-[#0B5D34] text-[#0B5D34] font-semibold'
                 : 'border-transparent hover:text-[#1C1917]'
             }`}
           >
@@ -83,7 +82,7 @@ export function TopBar({ activeView, onChangeView, surveyUrl }: TopBarProps) {
             href={SCHOOL_INFO.pdfPath}
             target="_blank"
             rel="noopener noreferrer"
-            className="py-1 border-b-2 border-transparent hover:text-[#1C1917] transition-colors whitespace-nowrap shrink-0"
+            className="py-1.5 border-b-2 border-transparent hover:text-[#1C1917] transition-colors whitespace-nowrap shrink-0"
           >
             Dokumen Asli
           </a>
@@ -93,7 +92,7 @@ export function TopBar({ activeView, onChangeView, surveyUrl }: TopBarProps) {
           <button
             type="button"
             onClick={handleCopyLink}
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium bg-[#14532D] text-white rounded-lg hover:bg-[#166534] transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[40px]"
+            className="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium bg-[#0B5D34] text-white rounded-lg hover:bg-[#094828] transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[40px]"
           >
             {copied ? (
               <>
@@ -111,14 +110,14 @@ export function TopBar({ activeView, onChangeView, surveyUrl }: TopBarProps) {
       </div>
 
       {/* Compact mobile navigation row */}
-      <div className="md:hidden border-t border-stone-200/70 px-4 py-2 flex items-center justify-between gap-2 overflow-x-auto">
+      <div className="md:hidden border-t border-stone-200/70 px-4 py-2 flex items-center justify-between gap-2 overflow-x-auto bg-white">
         <button
           type="button"
           onClick={() => onChangeView('survey')}
           className={`px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 cursor-pointer ${
             activeView === 'survey'
-              ? 'bg-[#14532D] text-white'
-              : 'text-stone-700 hover:bg-stone-200/60'
+              ? 'bg-[#0B5D34] text-white'
+              : 'text-stone-700 hover:bg-stone-100'
           }`}
         >
           Formulir Survei
@@ -128,8 +127,8 @@ export function TopBar({ activeView, onChangeView, surveyUrl }: TopBarProps) {
           onClick={() => onChangeView('share')}
           className={`px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 cursor-pointer ${
             activeView === 'share'
-              ? 'bg-[#14532D] text-white'
-              : 'text-stone-700 hover:bg-stone-200/60'
+              ? 'bg-[#0B5D34] text-white'
+              : 'text-stone-700 hover:bg-stone-100'
           }`}
         >
           Bagikan Link
@@ -139,8 +138,8 @@ export function TopBar({ activeView, onChangeView, surveyUrl }: TopBarProps) {
           onClick={() => onChangeView('admin')}
           className={`px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 cursor-pointer ${
             activeView === 'admin'
-              ? 'bg-[#14532D] text-white'
-              : 'text-stone-700 hover:bg-stone-200/60'
+              ? 'bg-[#0B5D34] text-white'
+              : 'text-stone-700 hover:bg-stone-100'
           }`}
         >
           Dasbor Hasil

@@ -1,3 +1,4 @@
+import { MapPin, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { AdminDashboard } from './components/AdminDashboard';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -40,7 +41,7 @@ export default function App() {
 
   return (
     <ErrorBoundary>
-      <div className="min-h-screen flex flex-col bg-[#FBF9F5] text-[#1C1917]">
+      <div className="min-h-screen flex flex-col bg-[#F3F7F4] text-[#1C1917]">
         <TopBar
           activeView={activeView}
           onChangeView={handleChangeView}
@@ -58,27 +59,61 @@ export default function App() {
           {activeView === 'admin' && <AdminDashboard />}
         </main>
 
-        <footer className="no-print border-t border-stone-200 bg-[#FBF9F5] py-6 px-4 sm:px-6 mt-12">
-          <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-stone-500">
-            <p>
-              {SCHOOL_INFO.shortName} · {SCHOOL_INFO.address}
-            </p>
-            <div className="flex items-center gap-4">
-              <button
-                type="button"
-                onClick={() => handleChangeView('share')}
-                className="hover:text-[#1C1917] transition-colors cursor-pointer"
-              >
-                Bagikan Link Survei
-              </button>
-              <span aria-hidden="true">·</span>
-              <button
-                type="button"
-                onClick={() => handleChangeView('admin')}
-                className="hover:text-[#1C1917] transition-colors cursor-pointer"
-              >
-                Dasbor Sekolah
-              </button>
+        {/* Emerald & Gold Curved School Footer */}
+        <footer className="no-print relative mt-8 overflow-hidden bg-gradient-to-r from-[#064024] via-[#0B5D34] to-[#15803D] text-white">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 1440 56"
+            preserveAspectRatio="none"
+            className="block w-full h-7 sm:h-10"
+          >
+            <path
+              d="M0,0 L1440,0 L1440,34 C1040,6 420,54 0,20 Z"
+              fill="#F3F7F4"
+            />
+            <path
+              d="M0,20 C420,54 1040,6 1440,34 L1440,42 C1040,14 420,62 0,28 Z"
+              fill="#EAB308"
+            />
+          </svg>
+
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-full bg-white/15 border border-[#FACC15]/60 flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-6 h-6 text-[#FDE047]" aria-hidden="true" />
+              </div>
+              <div>
+                <p className="font-serif text-base sm:text-lg font-semibold leading-tight text-white">
+                  {SCHOOL_INFO.shortName}
+                </p>
+                <p className="text-xs sm:text-sm italic text-[#FDE047]">
+                  Mendidik Dengan Hati
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:items-end gap-1.5 text-xs sm:text-sm text-white/90">
+              <div className="inline-flex items-center gap-1.5 font-medium">
+                <span>Baebunta, Luwu Utara</span>
+                <MapPin className="w-4 h-4 text-[#FDE047]" aria-hidden="true" />
+              </div>
+              <div className="flex items-center gap-3 text-xs text-white/80">
+                <button
+                  type="button"
+                  onClick={() => handleChangeView('share')}
+                  className="hover:text-white transition-colors cursor-pointer"
+                >
+                  Bagikan Link Survei
+                </button>
+                <span aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  onClick={() => handleChangeView('admin')}
+                  className="hover:text-white transition-colors cursor-pointer"
+                >
+                  Dasbor Sekolah
+                </button>
+              </div>
             </div>
           </div>
         </footer>
