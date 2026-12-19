@@ -8,6 +8,8 @@ import {
   Trash2,
   Pencil,
   Check,
+  Loader2,
+  Sparkles,
   X,
 } from 'lucide-react';
 import {
@@ -73,6 +75,14 @@ type AdminSubTab =
   | 'tindak_lanjut'
   | 'pengaturan';
 
+interface AiFollowUpOption {
+  title: string;
+  aspect: string;
+  actionPlan: string;
+  pic: string;
+  timeline: string;
+}
+
 export function AdminDashboard() {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
@@ -103,6 +113,10 @@ export function AdminDashboard() {
   const [planStatus, setPlanStatus] = useState<FollowUpStatus>('Direncanakan');
   const [savingPlan, setSavingPlan] = useState(false);
   const [planFormError, setPlanFormError] = useState<string | null>(null);
+  const [aiOptions, setAiOptions] = useState<AiFollowUpOption[]>([]);
+  const [generatingAi, setGeneratingAi] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [selectedAiOptionIndex, setSelectedAiOptionIndex] = useState<number | null>(null);
 
   // Survey intro & principal settings state
   const [settingsForm, setSettingsForm] = useState<SurveySettingsData>(
@@ -386,6 +400,9 @@ export function AdminDashboard() {
     setPlanTimeline('');
     setPlanStatus('Direncanakan');
     setPlanFormError(null);
+    setAiOptions([]);
+    setAiError(null);
+    setSelectedAiOptionIndex(null);
     setShowPlanForm(true);
   };
 
@@ -397,7 +414,89 @@ export function AdminDashboard() {
     setPlanTimeline(plan.timeline);
     setPlanStatus(plan.status);
     setPlanFormError(null);
+    setAiOptions([]);
+    setAiError(null);
+    setSelectedAiOptionIndex(null);
     setShowPlanForm(true);
+  };
+
+  const handleGenerateAiOptions = async () => {
+    if (!auth.currentUser) {
+      setAiError('Sesi login admin tidak ditemukan. Silakan masuk kembali.');
+      return;
+    }
+
+    setGeneratingAi(true);
+    setAiError(null);
+    setPlanFormError(null);
+    setSelectedAiOptionIndex(null);
+
+    try {
+      const idToken = await auth.currentUser.getIdToken();
+      const topLowestIndicators =
+        metrics.count > 0
+          ? [...metrics.itemStats]
+              .sort((a, b) => a.indexValue - b.indexValue)
+              .slice(0, 3)
+              .map((item) => ({
+                number: item.number,
+                text: item.text,
+                indexValue: Number(item.indexValue.toFixed(2)),
+              }))
+          : [];
+
+      const improvementComments = filteredResponses
+        .map((r) => r.openQuestions.improvements.trim())
+        .filter((text) => text.length > 0)
+        .slice(0, 10);
+
+      const response = await fetch('/api/ai/follow-up-options', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({
+          aspect: planAspect.trim(),
+          existingAction: planAction.trim(),
+          lowestIndicators: topLowestIndicators,
+          improvementComments,
+        }),
+      });
+
+      const data = (await response.json().catch(() => ({}))) as {
+        options?: AiFollowUpOption[];
+        error?: string;
+      };
+
+      if (!response.ok) {
+        setAiError(
+          data.error || 'Gagal menyusun opsi tindak lanjut dengan AI. Silakan coba lagi.'
+        );
+        return;
+      }
+
+      const validOptions = Array.isArray(data.options) ? data.options : [];
+      if (validOptions.length === 0) {
+        setAiError('AI tidak mengembalikan opsi yang valid. Silakan coba lagi.');
+        return;
+      }
+
+      setAiOptions(validOptions);
+    } catch {
+      setAiError('Tidak dapat terhubung ke layanan AI. Periksa koneksi internet Anda lalu coba lagi.');
+    } finally {
+      setGeneratingAi(false);
+    }
+  };
+
+  const handleApplyAiOption = (option: AiFollowUpOption, index: number) => {
+    setPlanAspect(option.aspect);
+    setPlanAction(option.actionPlan);
+    setPlanPic(option.pic);
+    setPlanTimeline(option.timeline);
+    setSelectedAiOptionIndex(index);
+    setPlanFormError(null);
   };
 
   const handleSavePlan = async (e: React.FormEvent) => {
@@ -1332,19 +1431,120 @@ export function AdminDashboard() {
               onSubmit={handleSavePlan}
               className="mt-6 p-5 sm:p-6 bg-[#FBF9F5] border border-stone-200 rounded-xl space-y-4"
             >
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <h3 className="font-serif text-lg font-semibold text-[#1C1917]">
                   {editingPlanId ? 'Edit Rencana Tindak Lanjut' : 'Tambah Rencana Tindak Lanjut'}
                 </h3>
-                <button
-                  type="button"
-                  onClick={() => setShowPlanForm(false)}
-                  aria-label="Tutup formulir"
-                  className="p-1.5 text-stone-500 hover:text-[#1C1917] cursor-pointer"
-                >
-                  <X className="w-4 h-4" aria-hidden="true" />
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void handleGenerateAiOptions()}
+                    disabled={generatingAi}
+                    className="inline-flex items-center gap-2 px-3.5 py-2 bg-white border border-[#14532D]/35 text-[#14532D] text-xs sm:text-sm font-medium rounded-lg hover:bg-[#14532D]/5 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[38px]"
+                  >
+                    {generatingAi ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                        <span>Menyusun Opsi...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="w-4 h-4" aria-hidden="true" />
+                        <span>{aiOptions.length > 0 ? 'Generate Ulang AI' : 'Generate AI'}</span>
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowPlanForm(false);
+                      setAiOptions([]);
+                      setAiError(null);
+                      setSelectedAiOptionIndex(null);
+                    }}
+                    aria-label="Tutup formulir"
+                    className="p-1.5 text-stone-500 hover:text-[#1C1917] cursor-pointer"
+                  >
+                    <X className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                </div>
               </div>
+
+              <p className="text-xs text-stone-600">
+                Klik <span className="font-medium text-[#14532D]">Generate AI</span> untuk mendapatkan 3 opsi rekomendasi berdasarkan aspek yang Anda ketik{metrics.count > 0 ? ', indikator survei terendah, dan masukan orang tua' : ''}. Semua hasil tetap dapat diedit sebelum disimpan.
+              </p>
+
+              {aiError && (
+                <div
+                  role="alert"
+                  className="p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700"
+                >
+                  {aiError}
+                </div>
+              )}
+
+              {aiOptions.length > 0 && (
+                <div className="p-4 bg-white border border-[#14532D]/20 rounded-xl space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-[#14532D]">
+                      Pilih salah satu opsi AI untuk diisikan ke formulir (dapat diedit kembali):
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAiOptions([]);
+                        setSelectedAiOptionIndex(null);
+                      }}
+                      className="text-xs text-stone-500 hover:text-[#1C1917] whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      Tutup Opsi
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+                    {aiOptions.map((opt, idx) => {
+                      const isSelected = selectedAiOptionIndex === idx;
+                      return (
+                        <div
+                          key={`${opt.title}-${idx}`}
+                          className={`p-3.5 rounded-lg border flex flex-col justify-between gap-3 transition-colors ${
+                            isSelected
+                              ? 'bg-[#EEF6F1] border-[#14532D]'
+                              : 'bg-[#FBF9F5] border-stone-200 hover:border-[#14532D]/50'
+                          }`}
+                        >
+                          <div className="space-y-1.5 text-xs">
+                            <p className="font-semibold text-[#14532D]">
+                              {opt.title}
+                            </p>
+                            <p className="font-medium text-[#1C1917] leading-snug">
+                              {opt.aspect}
+                            </p>
+                            <p className="text-stone-700 leading-relaxed">
+                              {opt.actionPlan}
+                            </p>
+                            <p className="pt-1 text-stone-500">
+                              {opt.pic} · {opt.timeline}
+                            </p>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => handleApplyAiOption(opt, idx)}
+                            className={`w-full px-3 py-2 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer min-h-[36px] ${
+                              isSelected
+                                ? 'bg-[#14532D] text-white border-[#14532D]'
+                                : 'bg-white text-[#14532D] border-[#14532D]/30 hover:bg-[#14532D] hover:text-white'
+                            }`}
+                          >
+                            {isSelected ? 'Opsi Digunakan' : 'Gunakan Opsi Ini'}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               {planFormError && (
                 <p className="p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700">
