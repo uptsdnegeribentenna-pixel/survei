@@ -3,6 +3,7 @@ import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { handleFollowUpOptions } from './api/ai/follow-up-options.ts';
+import { handleFeedbackSummary } from './api/ai/feedback-summary.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -12,7 +13,7 @@ const isProduction = process.env.NODE_ENV === 'production';
 
 async function createApp() {
   const app = express();
-  app.use(express.json({ limit: '64kb' }));
+  app.use(express.json({ limit: '256kb' }));
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });
@@ -20,6 +21,10 @@ async function createApp() {
 
   app.post('/api/ai/follow-up-options', async (req, res) => {
     await handleFollowUpOptions(req, res);
+  });
+
+  app.post('/api/ai/feedback-summary', async (req, res) => {
+    await handleFeedbackSummary(req, res);
   });
 
   app.all('/api/*', (_req, res) => {

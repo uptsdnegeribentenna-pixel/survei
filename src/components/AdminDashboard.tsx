@@ -62,6 +62,8 @@ import {
   fetchSurveySettings,
 } from '../lib/surveySettings';
 
+import { FeedbackSummaryPanel } from './FeedbackSummaryPanel';
+
 const FOLLOW_UP_STATUSES: FollowUpStatus[] = [
   'Direncanakan',
   'Berjalan',
@@ -72,6 +74,7 @@ type AdminSubTab =
   | 'ringkasan'
   | 'butir'
   | 'masukan'
+  | 'rangkuman_masukan'
   | 'tindak_lanjut'
   | 'pengaturan';
 
@@ -922,6 +925,7 @@ export function AdminDashboard() {
               { id: 'ringkasan', label: 'Ringkasan Indeks' },
               { id: 'butir', label: 'Analisis 25 Butir' },
               { id: 'masukan', label: 'Masukan & Data' },
+              { id: 'rangkuman_masukan', label: 'Rangkuman Masukan' },
               { id: 'tindak_lanjut', label: 'Rencana Tindak Lanjut' },
               { id: 'pengaturan', label: 'Pengaturan Teks' },
             ].map((tab) => (
@@ -1453,6 +1457,19 @@ export function AdminDashboard() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* TAB: Rangkuman & Skala Prioritas Masukan */}
+      {activeTab === 'rangkuman_masukan' && (
+        <FeedbackSummaryPanel
+          responses={filteredResponses}
+          selectedClass={selectedClass}
+          settings={settingsForm}
+          onCreateFollowUp={(prefillAspect) => {
+            setActiveTab('tindak_lanjut');
+            handleOpenNewPlan(prefillAspect);
+          }}
+        />
       )}
 
       {/* TAB 4: Bagian H. Rencana Tindak Lanjut */}
