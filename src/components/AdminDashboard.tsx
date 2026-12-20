@@ -170,7 +170,7 @@ export function AdminDashboard() {
 
       if (
         currentUser.emailVerified &&
-        currentUser.email === SCHOOL_INFO.adminEmail
+        currentUser.email?.toLowerCase() === SCHOOL_INFO.adminEmail.toLowerCase()
       ) {
         setIsAuthorizedAdmin(true);
         setAuthReady(true);
@@ -431,8 +431,12 @@ export function AdminDashboard() {
     setPlanFormError(null);
     setSelectedAiOptionIndex(null);
 
-    try {
-      const idToken = await auth.currentUser.getIdToken();
+    const requestAi = async (forceRefreshToken: boolean) => {
+      const currentUser = auth.currentUser;
+      if (!currentUser) {
+        throw new Error('AUTH_MISSING');
+      }
+      const idToken = await currentUser.getIdToken(forceRefreshToken);
       const topLowestIndicators =
         metrics.count > 0
           ? [...metrics.itemStats]
@@ -441,37 +445,76 @@ export function AdminDashboard() {
               .map((item) => ({
                 number: item.number,
                 text: item.text,
-                indexValue: Number(item.indexValue.toFixed(2)),
+                indexValue: Number.isFinite(item.indexValue)
+                  ? Number(item.indexValue.toFixed(2))
+                  : 0,
               }))
           : [];
 
       const improvementComments = filteredResponses
-        .map((r) => r.openQuestions.improvements.trim())
+        .map((r) => String(r.openQuestions?.improvements ?? '').trim())
         .filter((text) => text.length > 0)
         .slice(0, 10);
 
-      const response = await fetch('/api/ai/follow-up-options', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${idToken}`,
-        },
-        body: JSON.stringify({
-          aspect: planAspect.trim(),
-          existingAction: planAction.trim(),
-          lowestIndicators: topLowestIndicators,
-          improvementComments,
-        }),
-      });
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => controller.abort(), 45000);
+      try {
+        return await fetch('/api/ai/follow-up-options', {
+          method: 'POST',
+          credentials: 'same-origin',
+          signal: controller.signal,
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${idToken}`,
+          },
+          body: JSON.stringify({
+            aspect: planAspect.trim(),
+            existingAction: planAction.trim(),
+            lowestIndicators: topLowestIndicators,
+            improvementComments,
+          }),
+        });
+      } finally {
+        window.clearTimeout(timeoutId);
+      }
+    };
 
-      const data = (await response.json().catch(() => ({}))) as {
-        options?: AiFollowUpOption[];
-        error?: string;
-      };
+    try {
+      let response = await requestAi(false);
+      if (response.status === 401 && auth.currentUser) {
+        response = await requestAi(true);
+      }
+
+      const contentType = response.headers.get('content-type') || '';
+      const isJson = contentType.includes('application/json');
+      const data = isJson
+        ? ((await response.json().catch(() => ({}))) as {
+            options?: AiFollowUpOption[];
+            error?: string;
+          })
+        : {};
 
       if (!response.ok) {
+        if (data.error) {
+          setAiError(data.error);
+          return;
+        }
+        if (response.status === 404 || response.status === 405) {
+          const host = typeof window !== 'undefined' ? window.location.hostname : '';
+          setAiError(
+            `Layanan server AI (/api/ai/follow-up-options) tidak tersedia di alamat "${host}" (kode ${response.status}). Pastikan Anda membuka Dasbor Hasil dari tautan aplikasi utama yang menjalankan server penuh (bukan hosting statis seperti Vercel).`
+          );
+          return;
+        }
         setAiError(
-          data.error || 'Gagal menyusun opsi tindak lanjut dengan AI. Silakan coba lagi.'
+          `Gagal menyusun opsi tindak lanjut dengan AI (kode ${response.status}). Silakan coba lagi.`
+        );
+        return;
+      }
+
+      if (!isJson) {
+        setAiError(
+          'Server mengembalikan halaman non-JSON (kemungkinan sesi preview perlu dimuat ulang atau alamat ini tidak menjalankan server AI). Muat ulang halaman lalu coba kembali.'
         );
         return;
       }
@@ -483,8 +526,16 @@ export function AdminDashboard() {
       }
 
       setAiOptions(validOptions);
-    } catch {
-      setAiError('Tidak dapat terhubung ke layanan AI. Periksa koneksi internet Anda lalu coba lagi.');
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        setAiError('Waktu permintaan ke layanan AI habis. Silakan coba klik Generate AI kembali.');
+      } else if (error instanceof Error && error.message === 'AUTH_MISSING') {
+        setAiError('Sesi login admin tidak ditemukan. Silakan masuk kembali.');
+      } else {
+        setAiError(
+          'Tidak dapat terhubung ke layanan AI. Periksa koneksi internet atau muat ulang halaman lalu coba lagi.'
+        );
+      }
     } finally {
       setGeneratingAi(false);
     }
