@@ -502,7 +502,7 @@ export function AdminDashboard() {
         if (response.status === 404 || response.status === 405) {
           const host = typeof window !== 'undefined' ? window.location.hostname : '';
           setAiError(
-            `Layanan server AI (/api/ai/follow-up-options) tidak tersedia di alamat "${host}" (kode ${response.status}). Pastikan Anda membuka Dasbor Hasil dari tautan aplikasi utama yang menjalankan server penuh (bukan hosting statis seperti Vercel).`
+            `Endpoint AI (/api/ai/follow-up-options) belum aktif di "${host}" (kode ${response.status}). Silakan sinkronkan dan deploy ulang versi terbaru proyek ini ke Vercel (atau buka lewat tautan aplikasi utama).`
           );
           return;
         }
